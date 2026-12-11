@@ -1,0 +1,7 @@
+{
+  "athlete": "Yash",
+  "unit": "kg",
+  "weeklyLiftGoal": 5,
+  "blockStart": "2026-12-07",
+  "github": { "owner": "yashaggarwal85d", "repo": "workout", "branch": "main" }
+}

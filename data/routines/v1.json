@@ -1,0 +1,134 @@
+{
+  "id": "v1",
+  "name": "5-day home gym split",
+  "effectiveFrom": "2026-12-11",
+  "effectiveTo": null,
+  "changes": "First routine: 5 lifting days, 2 cardio + mobility days, deload every 8th week.",
+  "equipment": ["Barbell + plates", "Dumbbells", "Flat/incline bench", "Squat rack (optional)", "Skipping rope"],
+  "schedule": {
+    "mon": "chest",
+    "tue": "back",
+    "wed": "legs",
+    "thu": "rest",
+    "fri": "shoulders",
+    "sat": "post",
+    "sun": "rest"
+  },
+  "common": {
+    "warmup": [
+      "Skipping or jumping jacks — 2 min",
+      "Belly breathing — 5 slow breaths, let the pelvic floor relax",
+      "Kegels — 10 squeezes, 5 s hold each",
+      "Open-book rotations — 8 per side"
+    ],
+    "rampUp": "2 ramp-up sets on the first lift — light, then medium",
+    "cooldown": [
+      "Kneeling hip flexor stretch — 30 s per side",
+      "Deep squat hold — 45 s",
+      "Child's pose — 30 s"
+    ],
+    "after": "Shambhavi Mahamudra — once your breathing has settled after the cool-down"
+  },
+  "days": {
+    "chest": {
+      "name": "Chest + Triceps",
+      "warmup": ["Arm circles ×20", "Scapular push-ups ×10", "Push-ups 2×10"],
+      "exercises": [
+        { "id": "bench", "name": "Barbell bench press", "sets": 4, "reps": [5, 6], "rest": 150, "heavy": true, "note": "use DBs if training alone" },
+        { "id": "incdb", "name": "Incline DB press", "sets": 3, "reps": [8, 10], "rest": 90 },
+        { "id": "fly", "name": "Flat DB fly", "sets": 3, "reps": [12, 12], "rest": 90 },
+        { "id": "cgbench", "name": "Close-grip bench press", "sets": 3, "reps": [8, 8], "rest": 90 },
+        { "id": "ohext", "name": "Overhead DB triceps extension", "sets": 3, "reps": [10, 12], "rest": 90 }
+      ],
+      "finisher": null
+    },
+    "back": {
+      "name": "Back + Biceps",
+      "warmup": ["Cat-cow ×10", "Supermans ×12", "Prone Y-T raises ×10 each"],
+      "exercises": [
+        { "id": "row", "name": "Barbell row", "sets": 4, "reps": [5, 6], "rest": 150, "heavy": true },
+        { "id": "dbrow", "name": "One-arm DB row", "sets": 3, "reps": [8, 10], "rest": 90, "note": "per side" },
+        { "id": "pullover", "name": "DB pullover", "sets": 3, "reps": [10, 12], "rest": 90 },
+        { "id": "bbcurl", "name": "Barbell curl", "sets": 3, "reps": [8, 8], "rest": 90 },
+        { "id": "hammer", "name": "Hammer curl", "sets": 3, "reps": [10, 12], "rest": 90 }
+      ],
+      "finisher": "Farmer's carry — heavy DBs, 3 × 40 m"
+    },
+    "legs": {
+      "name": "Legs",
+      "sub": "quads",
+      "warmup": ["Leg swings ×10 per side", "Bodyweight squats ×15", "Walking lunges ×10 per leg"],
+      "exercises": [
+        { "id": "squat", "name": "Back squat", "sets": 4, "reps": [5, 6], "rest": 150, "heavy": true, "note": "goblet squat if no rack" },
+        { "id": "bss", "name": "Bulgarian split squat", "sets": 3, "reps": [8, 8], "rest": 90, "note": "per leg" },
+        { "id": "stepup", "name": "DB step-ups", "sets": 3, "reps": [10, 10], "rest": 90, "note": "per leg" },
+        { "id": "goblet", "name": "Heel-elevated goblet squat", "sets": 3, "reps": [12, 12], "rest": 90 },
+        { "id": "calf", "name": "Standing calf raise", "sets": 4, "reps": [15, 15], "rest": 60 }
+      ],
+      "finisher": "Skipping — 30 s fast, 30 s rest × 8"
+    },
+    "shoulders": {
+      "name": "Shoulders + Abs",
+      "warmup": ["Arm circles ×20", "Push-ups ×10", "Pike push-ups ×8"],
+      "exercises": [
+        { "id": "ohp", "name": "Standing overhead press", "sets": 4, "reps": [5, 6], "rest": 150, "heavy": true },
+        { "id": "dbsp", "name": "Seated DB shoulder press", "sets": 3, "reps": [8, 10], "rest": 90 },
+        { "id": "lat", "name": "Lateral raise", "sets": 4, "reps": [12, 15], "rest": 60 },
+        { "id": "rdf", "name": "Rear delt fly", "sets": 3, "reps": [15, 15], "rest": 60 },
+        { "id": "shrug", "name": "DB shrugs", "sets": 3, "reps": [12, 12], "rest": 60 }
+      ],
+      "finisher": "Lying leg raise ×12 + 45 s plank — 3 rounds"
+    },
+    "post": {
+      "name": "Glutes + Hamstrings",
+      "sub": "+ core",
+      "warmup": ["Glute bridges ×15", "Bird dogs ×8 per side", "90/90 hip switches — 1 min"],
+      "exercises": [
+        { "id": "dl", "name": "Deadlift", "sets": 4, "reps": [5, 5], "rest": 180, "heavy": true },
+        { "id": "rdl", "name": "Romanian deadlift", "sets": 3, "reps": [8, 8], "rest": 90 },
+        { "id": "thrust", "name": "Barbell hip thrust", "sets": 3, "reps": [8, 10], "rest": 90 },
+        { "id": "slrdl", "name": "Single-leg DB RDL", "sets": 3, "reps": [10, 10], "rest": 90, "note": "per leg" },
+        { "id": "core", "name": "Dead bug + side plank", "sets": 3, "reps": [10, 10], "rest": 60, "note": "10 dead bugs, then 30 s side plank per side", "bodyweight": true }
+      ],
+      "finisher": null
+    },
+    "rest": {
+      "name": "Cardio + Mobility",
+      "rest": true,
+      "items": [
+        "Steady cardio 30–40 min — talk, not sing",
+        "Pigeon stretch — 45 s per side",
+        "90/90 hip switches — 1 min",
+        "Kneeling hip flexor stretch — 30 s per side",
+        "Deep squat hold — 45 s",
+        "Kegels — 3 sets"
+      ]
+    }
+  },
+  "rules": [
+    "Hit the top of the rep range on every set → add weight next session.",
+    "Rest 2–3 min on the first (heavy) lift, 60–90 s on the rest.",
+    "Stop most sets with 1–2 reps still in the tank.",
+    "Every 8th week is a deload: about 60% weight, stop well short of failure.",
+    "Sharp joint pain means stop and swap the exercise.",
+    "No rack: goblet or front squat for back squat; DB bench or floor press when training alone."
+  ],
+  "deload": { "every": 8, "intensity": "about 60% of usual weights" },
+  "habits": [
+    { "name": "Kegels", "target": "3 sets a day" },
+    { "name": "Steps", "target": "8,000+" },
+    { "name": "Sleep", "target": "7–8 h" },
+    { "name": "Protein", "target": "130–160 g" },
+    { "name": "Water", "target": "3–4 L" },
+    { "name": "Morning sunlight", "target": "15–20 min" },
+    { "name": "Veg or fruit every meal", "target": "" },
+    { "name": "Movement breaks", "target": "every 45–60 min at the desk" },
+    { "name": "Creatine", "target": "3–5 g" },
+    { "name": "No caffeine after 2 pm", "target": "" },
+    { "name": "No screens before bed", "target": "30–60 min" },
+    { "name": "No alcohol or smoking", "target": "" }
+  ],
+  "notes": [
+    "Kegels: squeeze the muscle you'd use to stop peeing midstream, lift for 5 s, fully relax for 5 s. 10 reps a set, 3 sets a day. Keep abs, glutes and thighs relaxed and keep breathing. Build to 10-second holds once 5 feels easy."
+  ]
+}
