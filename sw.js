@@ -1,5 +1,5 @@
 // App shell cache-first, data network-first. Bump VERSION when shell files change.
-const VERSION = "ironlog-v11";
+const VERSION = "ironlog-v12";
 const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/store.js", "js/fx.js", "js/posters.js", "js/art.js", "js/secret.js", "manifest.webmanifest", "icons/icon.svg", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

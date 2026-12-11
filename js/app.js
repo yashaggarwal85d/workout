@@ -1,5 +1,5 @@
 import {
-  store, loadAll, saveSession, deleteSession, flushOutbox, addMetricReading, testConnection,
+  store, isBaked, loadAll, saveSession, deleteSession, flushOutbox, addMetricReading, testConnection,
   getToken, setToken, getRepo, setRepo, getDraft, setDraft, clearDraft, getOutbox, getMetricOutbox,
 } from "./store.js";
 import { initFx, setMode, burst, frontFx, reveal, shake, countUp } from "./fx.js";
@@ -151,7 +151,7 @@ function topbar(extra = "") {
 function syncBanner() {
   const n = getOutbox().length + getMetricOutbox().length;
   let h = "";
-  if (store.error) h += `<div class="banner bad">${esc(store.error)} <a class="btn sm dark" href="#/settings">Fix</a></div>`;
+  if (store.error) h += `<div class="banner bad">${esc(store.error)}${isBaked() ? "" : ` <a class="btn sm dark" href="#/settings">Fix</a>`}</div>`;
   if (n) h += `<div class="banner"><span>${n} item${n > 1 ? "s" : ""} saved on this device only</span>${getToken() ? `<button class="btn sm dark" data-act="sync">Sync now</button>` : `<a class="btn sm dark" href="#/settings">Connect GitHub</a>`}</div>`;
   return h;
 }
@@ -180,8 +180,8 @@ function render() {
 }
 
 // Decorative Japanese captions under headings (aesthetic only).
-const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫" };
-const TAG = { "History": "LOG.ARCHIVE", "Progress": "STRENGTH.CURVE", "Body": "BIO.METRICS", "Settings": "SYS.CONFIG", "The week": "SCHEDULE", "Routine history": "VERSIONS" };
+const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "Customize": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫" };
+const TAG = { "History": "LOG.ARCHIVE", "Progress": "STRENGTH.CURVE", "Body": "BIO.METRICS", "Settings": "CONFIG", "Customize": "CONFIG", "The week": "SCHEDULE", "Routine history": "VERSIONS" };
 function addJP(root) {
   root.querySelectorAll(".sec > h2").forEach((h, i) => {
     const t = (h.firstChild && h.firstChild.textContent || "").trim();
@@ -232,7 +232,7 @@ VIEWS.home = () => {
   const startLabel = draft && draft.date === t ? "Continue session" : d.rest ? "Start easy day" : "Start workout";
 
   let h = topbar() + syncBanner();
-  if (!getToken()) h += `<div class="banner"><span>This device isn't connected yet, so logs stay here only.</span><button class="btn sm pink" data-act="pastepair">Paste pairing code</button><a class="btn sm dark" href="#/settings">Set up</a></div>`;
+  if (!getToken() && !isBaked()) h += `<div class="banner"><span>This device isn't connected yet, so logs stay here only.</span><button class="btn sm pink" data-act="pastepair">Paste pairing code</button><a class="btn sm dark" href="#/settings">Set up</a></div>`;
   const nLifts = d.rest ? d.items.length : d.exercises.length, nSets = d.rest ? 0 : d.exercises.reduce((a, e) => a + e.sets, 0);
   const words = d.name.toUpperCase();
   h += `<section class="hero2${doneToday ? " done" : ""}">
@@ -822,7 +822,10 @@ VIEWS.pair = (code) => {
 VIEWS.settings = () => {
   const repo = getRepo(), tok = getToken();
   const n = getOutbox().length + getMetricOutbox().length;
-  let h = topbar() + `<section class="sec"><h2>Settings</h2>`;
+  let h = topbar() + `<section class="sec"><h2>${isBaked() ? "Customize" : "Settings"}</h2>${isBaked() ? `<p class="hint">Sessions sync to GitHub automatically on every device. Nothing to set up.</p>` : ""}`;
+  if (isBaked()) {
+    if (n) h += `<div class="banner"><span>${n} item${n > 1 ? "s" : ""} waiting to sync</span><button class="btn sm dark" data-act="sync">Sync now</button></div>`;
+  } else {
   h += `<div class="card ${tok ? "l" : "o"}"><h2>${tok ? "Connected to GitHub" : "Not connected"}</h2><p style="margin:8px 0 0;font-weight:600">${tok ? `Sessions you finish are committed to <b>${esc(repo.owner)}/${esc(repo.repo)}</b> straight from this device.` : "Sessions are saved on this device only until you add a GitHub token."}</p>${n ? `<p style="margin:8px 0 0;font-weight:700">${n} item${n > 1 ? "s" : ""} waiting to sync.</p>` : ""}${tok && n ? `<button class="btn dark sm" style="margin-top:12px" data-act="sync">Sync now</button>` : ""}</div>`;
   if (!tok) h += pairBox();
   else h += `<div class="card y"><h2>Link another device</h2><p class="small" style="margin:8px 0 12px">Connect your iPad or another phone without making a new token. Copy the code here, then on the other device open IRONLOG and tap <b>Paste pairing code</b>. With the same Apple ID, the copy goes across by itself (Universal Clipboard). Or AirDrop the pair link.</p><div class="row"><button class="btn pink" data-act="copypair">Copy pairing code</button><button class="btn ghost" data-act="sharepair">Share pair link</button></div><p class="tiny mute" style="margin:10px 0 0">The code contains your token: only send it to your own devices.</p></div>`;
@@ -836,6 +839,7 @@ VIEWS.settings = () => {
     <label class="lbl">Branch<input class="field" id="rbranch" value="${esc(repo.branch)}" autocapitalize="off"></label>
     <div class="row"><button class="btn" data-act="savetok">Save & test</button>${tok ? `<button class="btn ghost" data-act="forget">Forget token</button>` : ""}</div></div>
     <p class="tiny mute" style="margin:12px 0 0">The token is stored only in this browser's local storage on this device. Anyone with this unlocked device could use it to edit this one repo.</p></div>`;
+  }
   const lines = getLines();
   h += `<div class="card y"><h2>Your posters <small>kept on this device only</small></h2>
     <p style="margin:8px 0 0;font-family:var(--serif);font-size:17px">Add the warriors that fire you up. Pick images from Photos and they appear in the orange planet on the home screen. They never leave this phone or iPad.</p>

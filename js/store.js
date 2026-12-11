@@ -26,8 +26,10 @@ export const store = {
 };
 
 // ---------- settings ----------
-export function getToken() { return lsGet(LS.token, "") || BAKED_TOKEN || ""; }
-export const isBaked = () => !lsGet(LS.token, "") && !!BAKED_TOKEN;
+// The token baked in at deploy wins; an old token saved on a device (possibly revoked) is cleared.
+if (BAKED_TOKEN) { try { localStorage.removeItem(LS.token); } catch {} }
+export function getToken() { return BAKED_TOKEN || lsGet(LS.token, "") || ""; }
+export const isBaked = () => !!BAKED_TOKEN;
 export function setToken(t) { lsSet(LS.token, t ? t.trim() : null); }
 export function getRepo() {
   const saved = lsGet(LS.repo);
@@ -85,7 +87,7 @@ async function readStatic(path) {
 async function readJSON(path) {
   if (getToken()) {
     try { const v = await readRemote(path); store.loadedVia = "github"; return v; }
-    catch (e) { if (e.status === 401) store.error = "Your GitHub token was rejected. Check it in Settings."; }
+    catch (e) { if (e.status === 401) store.error = BAKED_TOKEN ? "GitHub rejected the built-in WRITE_TOKEN (expired or revoked?). Make a new token, update the WRITE_TOKEN secret, and tell Claude to redeploy." : "Your GitHub token was rejected. Check it in Settings."; }
   }
   return readStatic(path);
 }
