@@ -1,6 +1,6 @@
 // App shell cache-first, data network-first. Bump VERSION when shell files change.
-const VERSION = "ironlog-v1";
-const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/store.js", "manifest.webmanifest", "icons/icon.svg", "icons/apple-touch-icon.png"];
+const VERSION = "ironlog-v2";
+const SHELL = ["./", "index.html", "css/app.css", "js/app.js", "js/store.js", "js/game.js", "manifest.webmanifest", "icons/icon.svg", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

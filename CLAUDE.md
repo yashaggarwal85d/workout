@@ -30,4 +30,4 @@ Append one object to `entries` in `data/metrics.json`, keeping `entries` sorted 
 
 ## Design
 
-Neo-brutalism, dark theme, motivating (streaks, PRs, progress cues), iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.
+Neo-brutalism "game mode" (Yash disliked the first rainbow version): black, one acid-green accent (#c8ff00) + hot red for PRs/fire, giant type. Motivation runs on XP, levels, ranks and badges in `js/game.js`, derived from sessions (nothing stored). Also streaks, PRs, progress cues, iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.

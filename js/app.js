@@ -2,6 +2,7 @@ import {
   store, loadAll, saveSession, deleteSession, flushOutbox, addMetricReading, testConnection,
   getToken, setToken, getRepo, setRepo, getDraft, setDraft, clearDraft, getOutbox, getMetricOutbox,
 } from "./store.js";
+import { computeGame, xpOnOffer, badges, nextRank, levelFromXp, XP } from "./game.js";
 
 // ---------- helpers ----------
 const PAD = (n) => String(n).padStart(2, "0");
@@ -18,7 +19,7 @@ const nice = (s, o = { day: "numeric", month: "short" }) => parse(s).toLocaleDat
 const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
 const fmt = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toLocaleString(undefined, { maximumFractionDigits: d });
 const e1rm = (w, r) => (w > 0 && r > 0 ? w * (1 + Math.min(r, 15) / 30) : 0);
-const PC = ["var(--yellow)", "var(--pink)", "var(--lime)", "var(--cyan)", "var(--orange)", "var(--violet)"];
+const PC = ["var(--acid)"];
 const $ = (s, el = document) => el.querySelector(s);
 
 const ICON = {
@@ -32,20 +33,6 @@ const ICON = {
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICON[k]}</svg>`;
 
-const QUOTES = [
-  "Nobody is coming. Pick up the bar.",
-  "Small plates. Every week. Forever.",
-  "The garage doesn't care how you feel. Show up anyway.",
-  "Discipline is remembering what you want.",
-  "One more rep is a decision, not a feeling.",
-  "Strong is built on boring days.",
-  "You don't need motivation. You need the next set.",
-  "Last week's max is this week's warm-up — eventually.",
-  "Home gym, no excuses, no queue for the rack.",
-  "Consistency beats intensity. Do both.",
-  "Earn the deload.",
-  "The log never lies. Fill it.",
-];
 
 // ---------- routine lookups ----------
 function routineFor(date) {
@@ -87,7 +74,7 @@ function prData() {
   }
   return (_prCache = { best, bySession, timeline });
 }
-const invalidate = () => { _prCache = null; };
+const invalidate = () => { _prCache = null; _game = null; };
 
 function sessionsByDate() { const m = {}; for (const s of store.sessions) (m[s.date] ||= []).push(s); return m; }
 
@@ -111,6 +98,34 @@ function weekStreak() {
   while (liftDaysInWeek(mon) >= goal) { n++; mon = addDays(mon, -7); }
   return n;
 }
+function bestDayStreak() {
+  const ds = [...new Set(store.sessions.filter(isActive).map((s) => s.date))].sort();
+  let best = 0, run = 0, prev = null;
+  for (const d of ds) { run = prev && daysBetween(prev, d) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  return best;
+}
+function bestWeekLifts() {
+  const m = {};
+  for (const s of store.sessions) if (isLift(s)) (m[monday(s.date)] ||= new Set()).add(s.date);
+  return Math.max(0, ...Object.values(m).map((x) => x.size));
+}
+const H = { isActive, isLift, doneSets, volume, daysBetween, prData: () => prData(), bestDayStreak, bestWeekLifts };
+let _game = null;
+const game = () => (_game ||= computeGame(store.sessions, H));
+const badgeList = () => badges(store.sessions, H);
+function draftXp(d) {
+  if (!d) return 0;
+  const sets = (d.exercises || []).reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
+  let xp = sets * XP.set + (sets ? XP.lift : 0) + (d.finisher ? XP.finisher : 0) + (d.shambhavi ? XP.shambhavi : 0);
+  if (d.rest) { const t = Object.values(d.restItems || {}).filter(Boolean).length; if (t || num(d.cardioMin) > 0) xp += XP.easyDay + t * XP.task; }
+  const pr = prData();
+  for (const e of d.exercises || []) {
+    let prev = 0; for (const t of pr.timeline[e.id] || []) if (t.date < d.date) prev = Math.max(prev, t.v);
+    if (prev > 0 && bestOf(e) > prev + 0.01) xp += XP.pr;
+  }
+  return xp;
+}
+
 function blockWeek(date) {
   const start = store.config && store.config.blockStart;
   if (!start || date < start) return 0;
@@ -192,31 +207,37 @@ VIEWS.home = () => {
   const doneToday = store.sessions.find((s) => s.date === t && isActive(s));
   const goal = (store.config && store.config.weeklyLiftGoal) || 5;
   const mon = monday(t), wk = liftDaysInWeek(mon);
-  const streak = dayStreak(), wstreak = weekStreak();
-  const pr = prData();
-  const recentPRs = store.sessions.filter((s) => daysBetween(s.date, t) <= 30).flatMap((s) => pr.bySession[s.id].map((p) => ({ ...p, date: s.date })));
+  const streak = dayStreak();
+  const g = game();
+  const nr = nextRank(g.level);
   const bw = blockWeek(t), every = (r.deload && r.deload.every) || 8;
-  const q = QUOTES[(parse(t).getDate() + parse(t).getMonth()) % QUOTES.length];
-  const hr = new Date().getHours();
-  const hi = hr < 12 ? "Morning" : hr < 17 ? "Afternoon" : "Evening";
 
   let h = topbar() + syncBanner();
-  h += `<div class="hello"><p>${hi}, ${esc((store.config && store.config.athlete) || "athlete")} · ${nice(t, { weekday: "long", day: "numeric", month: "long" })}</p></div>`;
 
-  const color = d.rest ? "c" : "y";
-  h += `<section class="card ${color} hero burst"><div class="kicker">Today's mission</div><h1>${esc(d.name)}${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</h1>`;
-  h += `<div class="meta">${d.rest ? `${d.items.length} easy-day tasks · recover hard` : `${d.exercises.length} lifts · ${d.exercises.reduce((a, e) => a + e.sets, 0)} working sets${d.finisher ? " · finisher" : ""}`}</div>`;
-  if (doneToday) h += `<span class="stamp">DONE ✓</span><a class="btn dark big" href="#/session/${esc(doneToday.id)}">See today's session</a>`;
-  else if (draft && draft.date === t) h += `<a class="btn dark big" href="#/log">Continue session →</a>`;
-  else h += `<a class="btn dark big" href="#/log">Start session →</a>`;
-  if (bw === every && !d.rest) h += `<p class="small" style="margin:12px 0 0;font-weight:700">⚠ Deload week: ${esc(r.deload.intensity)}.</p>`;
+  // level panel
+  h += `<section class="lvl"><div class="big"><small>LEVEL</small>${g.level}</div><div class="rank">${esc(g.rank)}</div><div class="next">${nr ? `${esc(nr[1])} at level ${nr[0]}` : "Max rank"} · ${g.total.toLocaleString()} XP total</div></section>
+    <div class="xpbar" role="img" aria-label="${g.into} of ${g.need} XP to level ${g.level + 1}"><i style="width:${(g.into / g.need) * 100}%"></i><span><span>${g.into} / ${g.need} XP</span><span>LVL ${g.level + 1} →</span></span></div>`;
+
+  // mission
+  const offer = xpOnOffer(d);
+  h += `<section class="mission${doneToday ? " done" : ""}"><div class="kicker"><span>Today · ${nice(t, { weekday: "short", day: "numeric", month: "short" })}</span><span>${d.rest ? "Recovery" : `Block wk ${bw || 1}`}</span></div>
+    <h1>${esc(d.name)}${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</h1>`;
+  if (doneToday) {
+    const xp = (g.per[doneToday.id] || {}).xp || 0;
+    h += `<span class="stamp">CLEARED</span><p class="meta" style="margin:0 0 16px">+${xp} XP banked today. Recover, eat, sleep.</p><a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session</a>`;
+  } else {
+    h += `<p class="meta" style="margin:0">${d.rest ? `${d.items.length} easy-day tasks` : `${d.exercises.length} lifts · ${d.exercises.reduce((a, e) => a + e.sets, 0)} sets${d.finisher ? " · finisher" : ""}`}</p>
+      <span class="offer">+${offer} XP on the line</span>
+      <a class="btn go" href="#/log">${draft && draft.date === t ? "Continue →" : "Start →"}</a>`;
+  }
+  if (bw === every && !d.rest) h += `<p class="small" style="margin:14px 0 0;font-weight:700;color:var(--hot)">DELOAD WEEK: ${esc(r.deload.intensity)}.</p>`;
   h += `</section>`;
 
-  h += `<div class="tiles">
-    <a class="tile" href="#/history" style="--c:var(--orange)"><b>${streak}</b><span>🔥 Day streak</span></a>
-    <a class="tile" href="#/history" style="--c:var(--lime)"><b>${wk}/${goal}</b><span>Lift days this week</span><div class="bar"><i style="width:${Math.min(100, (wk / goal) * 100)}%"></i></div></a>
-    <a class="tile" href="#/history" style="--c:var(--pink)"><b>${wstreak}</b><span>Week streak</span></a>
-    <a class="tile" href="#/progress" style="--c:var(--cyan)"><b>${recentPRs.length}</b><span>PRs in 30 days</span></a>
+  // stat strip, no dead zeros
+  h += `<div class="strip">
+    <a href="#/history">${streak ? `<b class="fire">${streak}</b><span>🔥 day streak</span>` : `<em>Light it</em><span>🔥 streak starts today</span>`}</a>
+    <a href="#/history"><b class="ac">${wk}<span style="display:inline;font-size:.45em;color:var(--mute);letter-spacing:0">/${goal}</span></b><span>lift days this week</span></a>
+    <a href="#/progress">${(() => { const b = badgeList(); const n = b.filter((x) => x.got).length; return `<b>${n}<span style="display:inline;font-size:.45em;color:var(--mute);letter-spacing:0">/${b.length}</span></b><span>badges</span>`; })()}</a>
   </div>`;
 
   // week strip
@@ -225,28 +246,25 @@ VIEWS.home = () => {
   for (let i = 0; i < 7; i++) {
     const ds = addDays(mon, i), k = planFor(ds), dd = dayDef(routineFor(ds), k);
     const ss = (by[ds] || []).filter(isActive);
-    const cls = ss.some(isLift) ? "done" : ss.length ? "restdone" : ds < t && ds >= ((store.routineIndex.versions[0] || {}).from || "") ? "miss" : "";
+    const cls = ss.length ? "done" : ds < t && ds >= ((store.routineIndex.versions[0] || {}).from || "") ? "miss" : "";
     const href = ss.length ? `#/session/${esc(ss[0].id)}` : ds === t ? "#/log" : `#/log/${ds}`;
-    h += `<a class="wd ${cls}${ds === t ? " today" : ""}" href="${href}"><span class="d">${WEEK[i]}</span><span class="n">${parse(ds).getDate()}</span><span class="t">${dd ? esc(dd.rest ? "Cardio" : dd.name.split(" ")[0]) : ""}</span></a>`;
+    h += `<a class="wd ${cls}${ds === t ? " today" : ""}" href="${href}"><span class="d">${WEEK[i]}</span><span class="n">${ss.length ? "✓" : parse(ds).getDate()}</span><span class="t">${dd ? esc(dd.rest ? "Cardio" : dd.name.split(" ")[0]) : ""}</span></a>`;
   }
   h += `</div></section>`;
 
-  if (bw) {
-    h += `<section class="card sh-p"><h2>Training block <small>week ${bw} of ${every}</small></h2><div class="block">${Array.from({ length: every }, (_, i) => `<i class="${i + 1 < bw ? "past" : ""}${i + 1 === bw ? " cur" : ""}${i + 1 === every ? " dl" : ""}">${i + 1 === every ? "DL" : "W" + (i + 1)}</i>`).join("")}</div>
-      <p class="small mute" style="margin:10px 0 0">${bw === every ? "Deload week. Lighter weights, crisp reps, let the body catch up." : `${every - bw} week${every - bw > 1 ? "s" : ""} of hard training until the deload.`}</p></section>`;
-  }
+  // next unlocks
+  const locked = badgeList().filter((b) => !b.got).map((b) => { const [a, c] = b.prog.split("/").map((x) => parseFloat(x)); return { ...b, pct: c ? a / c : 0 }; }).sort((a, b) => b.pct - a.pct).slice(0, 3);
+  if (locked.length) h += `<section class="card"><h2>Next unlocks</h2>${locked.map((b) => `<div class="unlock"><div class="ic"><span>${esc(b.name[0])}</span></div><div class="grow"><b>${esc(b.name)}</b> <span class="small mute">· ${esc(b.desc)}</span><div class="pg"><i style="width:${Math.round(b.pct * 100)}%"></i></div></div><span class="small mute">${esc(b.prog)}</span></div>`).join("")}</section>`;
 
-  h += `<section class="card l"><p class="quote">“${esc(q)}”</p></section>`;
+  const pr = prData();
+  const recentPRs = store.sessions.filter((s) => daysBetween(s.date, t) <= 30).flatMap((s) => pr.bySession[s.id].map((p) => ({ ...p, date: s.date })));
+  if (recentPRs.length) h += `<section class="card sh-p"><h2>Fresh PRs <small>last 30 days</small></h2><ul class="prlist">${recentPRs.slice(-6).reverse().map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg <span class="tiny" style="color:var(--acid)">+${fmt(p.v - p.prev)}</span></span></li>`).join("")}</ul></section>`;
 
-  if (recentPRs.length) {
-    h += `<section class="card y"><h2>Fresh PRs <small>last 30 days</small></h2><ul class="prlist">${recentPRs.slice(-6).reverse().map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg e1RM <span class="tiny">+${fmt(p.v - p.prev)}</span></span></li>`).join("")}</ul></section>`;
-  }
+  if (bw) h += `<section class="card"><h2>Training block <small>week ${bw} of ${every}</small></h2><div class="block">${Array.from({ length: every }, (_, i) => `<i class="${i + 1 < bw ? "past" : ""}${i + 1 === bw ? " cur" : ""}${i + 1 === every ? " dl" : ""}">${i + 1 === every ? "DL" : "W" + (i + 1)}</i>`).join("")}</div></section>`;
 
   const last = store.sessions.find(isActive);
   if (last) h += `<section class="sec"><h2>Last session</h2>${sessRow(last)}</section>`;
-  else h += `<section class="card sh-c"><h2>Day one</h2><p style="margin:10px 0 0">No sessions logged yet. Hit <b>Start session</b>, tick your sets as you go, then <b>Finish</b>. Your streaks, PRs and charts build from there.</p></section>`;
-
-  h += `<p class="foot">Routine ${esc(r.id)} · <a href="#/routine">see the full plan</a></p>`;
+  h += `<p class="foot">Routine ${esc(r.id)} · <a href="#/routine">full plan</a></p>`;
   return h;
 };
 
@@ -272,7 +290,7 @@ function logHTML() {
   const d = dayDef(r, D.day) || { name: D.title, exercises: [] };
   const pr = prData();
   let h = `<div class="loghead"><div class="row between"><div class="grow"><div class="tiny mute" style="font-weight:700;text-transform:uppercase;letter-spacing:.08em">${D._editing ? "Editing · " : ""}${nice(D.date, { weekday: "short", day: "numeric", month: "short" })} · routine ${esc(D.routine)}</div><h1>${esc(D.title)}</h1></div><span class="clock" id="clock">0:00</span></div>`;
-  if (!D.rest) h += `<div class="plates">${D.exercises.map((e, i) => `<i class="${exDone(e) ? "on" : ""}" style="--pc:${PC[i % PC.length]}"></i>`).join("")}</div>`;
+  h += `<div class="row" style="flex-wrap:nowrap;margin-top:10px"><div class="plates grow" style="margin:0">${D.exercises.map((e, i) => `<i class="${exDone(e) ? "on" : ""}" style="--pc:${PC[i % PC.length]}"></i>`).join("")}</div><span class="xpnow" id="xpnow">+${draftXp(D)} XP</span></div>`;
   h += `</div>`;
 
   // setup
@@ -283,7 +301,7 @@ function logHTML() {
   if (bw === every && !D.rest) h += `<div class="banner info">Deload week: ${esc(r.deload.intensity)}. Stop well short of failure.</div>`;
 
   if (D.rest) {
-    h += `<section class="card c"><h2>Easy day <small>recover, move, breathe</small></h2><ul class="checks">${d.items.map((x, i) => chk("restItems", i, x, D.restItems[i])).join("")}</ul></section>`;
+    h += `<section class="card sh-y"><h2>Easy day <small>recover, move, breathe</small></h2><ul class="checks">${d.items.map((x, i) => chk("restItems", i, x, D.restItems[i])).join("")}</ul></section>`;
     h += `<section class="card"><label class="lbl">Cardio minutes<input class="field" inputmode="numeric" data-act="cardio" value="${esc(D.cardioMin)}" placeholder="30"></label></section>`;
   } else {
     const warm = r.common.warmup.map((x, i) => ["c" + i, x]).concat((d.warmup || []).map((x, i) => ["s" + i, x]), [["ramp", r.common.rampUp]]);
@@ -314,12 +332,12 @@ function logHTML() {
       h += `</div><div class="exbtns"><button class="btn sm ghost" data-act="addset" data-e="${i}">+ Set</button>${e.sets.length > 1 ? `<button class="btn sm ghost" data-act="rmset" data-e="${i}">− Set</button>` : ""}<button class="btn sm ghost" data-act="timer" data-s="${rest}">Rest ${Math.floor(rest / 60)}:${PAD(rest % 60)}</button></div></article>`;
     });
 
-    if (d.finisher) h += `<section class="card p"><h2>Finisher</h2><ul class="checks">${chk("finisher", "x", d.finisher, D.finisher)}</ul></section>`;
+    if (d.finisher) h += `<section class="card sh-p"><h2>Finisher</h2><ul class="checks">${chk("finisher", "x", d.finisher, D.finisher)}</ul></section>`;
     const cd = r.common.cooldown;
     h += `<section class="card sh-l"><h2>Cool-down <small>5 min</small></h2><ul class="checks">${cd.map((x, i) => chk("cooldown", "c" + i, x, D.cooldown["c" + i])).join("")}</ul></section>`;
   }
 
-  h += `<section class="card v"><h2>After</h2><ul class="checks">${chk("shambhavi", "x", esc(r.common.after), D.shambhavi)}</ul></section>`;
+  h += `<section class="card"><h2>After</h2><ul class="checks">${chk("shambhavi", "x", esc(r.common.after), D.shambhavi)}</ul></section>`;
   h += `<section class="card"><h2>How did it feel?</h2><div class="energy">${[1, 2, 3, 4, 5].map((n) => `<button data-act="energy" data-n="${n}" class="${D.energy === n ? "on" : ""}" aria-label="Energy ${n} of 5">${["😵", "😮‍💨", "😐", "💪", "🔥"][n - 1]}</button>`).join("")}</div>
     <textarea class="field" style="margin-top:12px" data-act="notes" placeholder="Notes: sleep, pain, what felt strong…">${esc(D.notes)}</textarea></section>`;
 
@@ -369,6 +387,13 @@ function startTimer(sec) {
   clearInterval(tInt); tickTimer(); tInt = setInterval(tickTimer, 250);
 }
 
+function floatXp(el, n) {
+  if (n <= 0) return;
+  const r = el.getBoundingClientRect(), f = document.createElement("div");
+  f.className = "floatxp"; f.textContent = `+${n} XP`;
+  f.style.left = Math.min(window.innerWidth - 120, r.left - 20) + "px"; f.style.top = r.top - 10 + "px";
+  document.body.appendChild(f); setTimeout(() => f.remove(), 950);
+}
 function refreshLog() { const y = window.scrollY; app().innerHTML = logHTML(); window.scrollTo(0, y); startClock(); }
 
 function finalize(d) {
@@ -392,35 +417,41 @@ async function finish() {
   }
   const s = finalize(D);
   const btn = $('[data-act="finish"]'); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+  const badgesBefore = new Set(badgeList().filter((b) => b.got).map((b) => b.id));
   const res = await saveSession(s);
   invalidate();
+  s._badgesBefore = badgesBefore;
   clearDraft(); D = null;
   $("#timer").hidden = true; clearInterval(tInt);
   celebrate(s, res);
 }
 
 function celebrate(s, res) {
+  const g = game(), mine = g.per[s.id] || { xp: 0, parts: [], before: g.total };
+  const before = levelFromXp(mine.before), after = levelFromXp(mine.before + mine.xp);
+  const fresh = badgeList().filter((b) => b.got && !s._badgesBefore.has(b.id));
   const pr = prData().bySession[s.id] || [];
-  const sets = doneSets(s).length, vol = volume(s);
-  const streak = dayStreak();
   const ov = document.createElement("div");
   ov.className = "overlay";
-  ov.innerHTML = `<div class="card y burst"><p class="tiny" style="font-weight:700;text-transform:uppercase;letter-spacing:.1em">${esc(s.title)} · ${nice(s.date)}</p>
-    <p class="boom">${pr.length ? "New PR!" : ["Done.", "Banked.", "Earned.", "Locked in."][sets % 4]}</p>
-    <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-      <div class="tile" style="--c:var(--black)"><b style="color:var(--ink)">${s.rest ? (s.cardioMin || 0) : sets}</b><span>${s.rest ? "cardio min" : "sets"}</span></div>
-      <div class="tile"><b style="color:var(--ink)">${s.rest ? Object.keys(s.restItems || {}).length : fmt(vol / 1000, 1) + "t"}</b><span>${s.rest ? "tasks" : "volume"}</span></div>
-      <div class="tile"><b style="color:var(--orange)">${streak}</b><span>🔥 day streak</span></div></div>
-    ${pr.length ? `<ul class="prlist">${pr.map((p) => `<li><span>★ ${esc(exName(p.id))}</span><span>${fmt(p.v)} kg (+${fmt(p.v - p.prev)})</span></li>`).join("")}</ul>` : ""}
-    <p class="small" style="margin:14px 0 0;font-weight:700">${res.synced ? "✓ Saved to GitHub. The site updates in about a minute." : res.reason === "no-token" ? "Saved on this device. Connect GitHub in Settings to keep it forever." : "Saved on this device. Upload failed (" + esc(res.reason) + "), it will retry."}</p>
-    <div class="stack" style="margin-top:16px"><a class="btn dark big" href="#/session/${esc(s.id)}">View session</a><a class="btn ghost" style="width:100%" href="#/home">Home</a></div></div>`;
+  const startPct = after.level > before.level ? 0 : (before.into / before.need) * 100;
+  ov.innerHTML = `<div class="card burst"><p class="tiny" style="font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--mute)">${esc(s.title)} · cleared</p>
+    <p class="xpwin">+${mine.xp}<span style="font-size:.4em"> XP</span></p>
+    ${after.level > before.level ? `<span class="levelup">LEVEL UP → ${after.level}${after.rank !== before.rank ? " · " + esc(after.rank) : ""}</span>` : ""}
+    <div class="xpbar"><i id="cxp" style="width:${startPct}%"></i><span><span>LVL ${after.level} · ${after.into}/${after.need}</span><span>${esc(after.rank)}</span></span></div>
+    <ul class="breakdown">${mine.parts.map(([k, v]) => `<li><span>${esc(k)}</span><span>+${v}</span></li>`).join("")}</ul>
+    ${pr.length ? `<h3 style="margin-top:16px;color:var(--hot)">★ New PR${pr.length > 1 ? "s" : ""}</h3><ul class="prlist">${pr.map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg (+${fmt(p.v - p.prev)})</span></li>`).join("")}</ul>` : ""}
+    ${fresh.length ? `<h3 style="margin-top:16px">Badge unlocked</h3><div class="badges" style="grid-template-columns:repeat(${Math.min(3, fresh.length)},minmax(0,1fr))">${fresh.map((b) => badgeHTML(b, true)).join("")}</div>` : ""}
+    <p class="small" style="margin:14px 0 0;font-weight:700;color:var(--mute)">${res.synced ? "✓ Saved to GitHub." : res.reason === "no-token" ? "Saved on this device. Connect GitHub in Settings to keep it forever." : "Saved on this device. Upload failed (" + esc(res.reason) + "), it will retry."}</p>
+    <div class="stack" style="margin-top:16px"><a class="btn go" href="#/home">Collect</a><a class="btn ghost" style="width:100%" href="#/session/${esc(s.id)}">View session</a></div></div>`;
   document.body.appendChild(ov);
+  requestAnimationFrame(() => setTimeout(() => { const i = $("#cxp"); if (i) i.style.width = (after.into / after.need) * 100 + "%"; }, 150));
   ov.addEventListener("click", (e) => { if (e.target.closest("a")) ov.remove(); });
-  if (pr.length || sets >= 10) confetti();
+  confetti();
 }
+const badgeHTML = (b, isNew) => `<div class="badge${b.got ? " got" : ""}${isNew ? " new" : ""}"><div class="ic"><span>${b.got ? "★" : esc(b.name[0])}</span></div><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>${b.got ? "" : `<div class="pg"><i style="width:${(() => { const [a, c] = b.prog.split("/").map((x) => parseFloat(x)); return c ? Math.round((a / c) * 100) : 0; })()}%"></i></div><small>${esc(b.prog)}</small>`}</div>`;
 function confetti() {
   const c = document.createElement("div"); c.className = "confetti";
-  const cols = ["#ffe03d", "#ff4f9a", "#b5ff3b", "#3de0ff", "#ff7a2f", "#a98bff"];
+  const cols = ["#c8ff00", "#c8ff00", "#ff3b2f", "#f2f2ee"];
   c.innerHTML = Array.from({ length: 60 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[(Math.random() * cols.length) | 0]};animation-delay:${Math.random() * 0.6}s;animation-duration:${1.4 + Math.random()}s"></i>`).join("");
   document.body.appendChild(c); setTimeout(() => c.remove(), 3200);
 }
@@ -499,7 +530,11 @@ let exSel = null;
 VIEWS.progress = (ex) => {
   const pr = prData();
   const ids = Object.keys(pr.timeline);
+  const g = game(), bl = badgeList();
   let h = topbar() + `<section class="sec"><h2>Progress</h2>`;
+  h += `<div class="card sh-y"><div class="row between"><h2>Level ${g.level} · ${esc(g.rank)}</h2><span class="small mute">${g.total.toLocaleString()} XP</span></div><div class="xpbar"><i style="width:${(g.into / g.need) * 100}%"></i><span><span>${g.into}/${g.need}</span><span>LVL ${g.level + 1}</span></span></div>
+    <h3 style="margin-top:22px">Trophy case <small class="mute" style="font:600 13px var(--body);text-transform:none">${bl.filter((b) => b.got).length} of ${bl.length}</small></h3><div class="badges">${bl.slice().sort((a, b) => b.got - a.got).map((b) => badgeHTML(b)).join("")}</div>
+    <p class="tiny mute" style="margin:14px 0 0">XP: ${XP.set} per set · ${XP.lift} per lift session · ${XP.pr} per PR · ${XP.easyDay}+ per easy day · streak bonus up to ${XP.streakCap}/day.</p></div>`;
   // weekly volume
   const t = today(), weeks = 12, mon0 = addDays(monday(t), -7 * (weeks - 1));
   const vols = Array.from({ length: weeks }, (_, i) => { const m = addDays(mon0, 7 * i); return { label: nice(m), v: store.sessions.filter((s) => s.date >= m && s.date <= addDays(m, 6)).reduce((a, s) => a + volume(s), 0) / 1000 }; });
@@ -526,7 +561,7 @@ VIEWS.progress = (ex) => {
   const rows = store.sessions.filter((s) => (s.exercises || []).some((e) => e.id === exSel)).slice(0, 10);
   h += `<table class="t"><thead><tr><th>Date</th><th>Sets</th><th class="n">e1RM</th></tr></thead><tbody>${rows.map((s) => { const e = s.exercises.find((x) => x.id === exSel); return `<tr><td><a href="#/session/${esc(s.id)}">${nice(s.date)}</a></td><td>${e.sets.filter((x) => x.done).map((x) => `${x.kg || "BW"}×${x.reps}`).join(", ")}</td><td class="n">${fmt(bestOf(e))}</td></tr>`; }).join("")}</tbody></table></div>`;
   // all-time bests
-  h += `<div class="card y"><h2>All-time bests</h2><ul class="prlist">${Object.entries(pr.best).sort((a, b) => b[1].v - a[1].v).map(([id, b]) => `<li><span>${esc(exName(id))}</span><span>${fmt(b.v)} kg</span></li>`).join("")}</ul></div>`;
+  h += `<div class="card"><h2>All-time bests</h2><ul class="prlist">${Object.entries(pr.best).sort((a, b) => b[1].v - a[1].v).map(([id, b]) => `<li><span>${esc(exName(id))}</span><span>${fmt(b.v)} kg</span></li>`).join("")}</ul></div>`;
   return h + `</section><p class="foot">e1RM = weight × (1 + reps ÷ 30). It lets sets with different reps be compared.</p>`;
 };
 
@@ -668,7 +703,7 @@ VIEWS.routine = (vid) => {
     h += `</section>`;
   });
   h += `</div>`;
-  h += `<section class="card y"><h2>Rules</h2><ul class="prlist">${r.rules.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul></section>`;
+  h += `<section class="card"><h2>Rules</h2><ul class="prlist">${r.rules.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul></section>`;
   if (r.habits && r.habits.length) h += `<section class="card sh-l"><h2>Daily habits</h2><table class="t"><tbody>${r.habits.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td class="n mute">${esc(x.target)}</td></tr>`).join("")}</tbody></table></section>`;
   if (r.equipment) h += `<section class="card"><h2>Home gym kit</h2><div class="row" style="margin-top:10px">${r.equipment.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></section>`;
   if (r.notes) h += r.notes.map((n) => `<section class="card sh-p"><p style="margin:0">${esc(n)}</p></section>`).join("");
@@ -711,6 +746,8 @@ document.addEventListener("click", async (e) => {
       if (s.kg === "") s.kg = wi.placeholder;
       if (s.reps === "") s.reps = ri.placeholder;
       startTimer(+b.dataset.rest);
+      const before = draftXp({ ...D, exercises: D.exercises.map((x, i) => (i === +b.dataset.e ? { ...x, sets: x.sets.map((y, j) => (j === +b.dataset.j ? { ...y, done: false } : y)) } : x)) });
+      floatXp(b, draftXp(D) - before);
     }
     persist(); invalidate(); refreshLog();
   } else if (a === "addset") {
