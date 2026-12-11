@@ -34,6 +34,8 @@ Dark "studio poster" look (Yash's references, 2026-12-11: a STUDIO/01 agency sit
 
 Decorative Japanese (Noto Sans JP) is aesthetic only: captions after headings (`JP` map + `addJP()` in `js/app.js`), hero kicker, vertical side line, marquee, logo subtitle. Yash doesn't read it, so keep it short and correct.
 
+Art layer (`js/art.js`, all original SVG): hero blueprint panel (rack + orbit + peach planet disc, scan line), HUD panels on home (recovery matrix, terminal log, volume waveform, hazard-stripe deload), Armory gear gallery, page `hudtag` strips. Style refs Yash liked: sci-fi mission posters / HUD dashboards (dense panels, barcodes, coordinates, terminal text). Icon = orange planet with barbell + orbit (`icons/icon.svg`, PNGs rendered with Playwright).
+
 Motion is bold but calm (slide-up titles, disc spin-in, marquee). No particles or screen shake. Yash explicitly does NOT want XP, levels or badges ("that's for kids"). Motivation = streak, weekly lift days, PRs, target weights, short lines.
 
 Shambhavi Mahamudra was removed from the routine at Yash's request; don't add it back.

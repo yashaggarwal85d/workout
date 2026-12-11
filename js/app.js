@@ -3,6 +3,7 @@ import {
   getToken, setToken, getRepo, setRepo, getDraft, setDraft, clearDraft, getOutbox, getMetricOutbox,
 } from "./store.js";
 import { initFx, setMode, burst, frontFx, reveal, shake, countUp } from "./fx.js";
+import { RACK, GEAR, ORBIT, barcode, wave } from "./art.js";
 import { listPosters, addPosters, removePoster, getLines, setLines, DEFAULT_LINES, REST_LINES } from "./posters.js";
 let POSTERS = [];
 
@@ -179,8 +180,13 @@ function render() {
 }
 
 // Decorative Japanese captions under headings (aesthetic only).
-const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉" };
+const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫" };
+const TAG = { "History": "LOG.ARCHIVE", "Progress": "STRENGTH.CURVE", "Body": "BIO.METRICS", "Settings": "SYS.CONFIG", "The week": "SCHEDULE", "Routine history": "VERSIONS" };
 function addJP(root) {
+  root.querySelectorAll(".sec > h2").forEach((h, i) => {
+    const t = (h.firstChild && h.firstChild.textContent || "").trim();
+    if (TAG[t] && !h.previousElementSibling) h.insertAdjacentHTML("beforebegin", `<div class="hudtag" aria-hidden="true"><span>SYS/${TAG[t]}</span>${barcode(t.length * 13)}<span>${PAD(i + 1)} / 鉄</span></div>`);
+  });
   root.querySelectorAll(".sechead h2, .sec > h2, .card > h2").forEach((h) => {
     const t = (h.firstChild && h.firstChild.textContent || "").trim();
     if (JP[t] && !h.querySelector(".jp")) h.insertAdjacentHTML("beforeend", `<span class="jp" aria-hidden="true">${JP[t]}</span>`);
@@ -239,7 +245,9 @@ VIEWS.home = () => {
       <div class="h2meta"><div><b>${nLifts}</b><span>${d.rest ? "tasks" : "lifts"}</span></div>${d.rest ? "" : `<div><b>${nSets}</b><span>sets</span></div>`}<div><b>~${d.rest ? 45 : 60}</b><span>min</span></div></div>
       ${doneToday ? `<a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session ↗</a>` : `<a class="btn go" href="#/log">${startLabel} ↗</a>`}
     </div>
-    <div class="h2art"><span class="tate" aria-hidden="true">${d.rest ? "休息もまた修行" : "鉄は熱いうちに打て"}</span><div class="disc${d.rest ? " teal" : ""}">${art ? `<img src="${art.url}" alt="">` : HERO_ART}</div><span class="hand">${d.rest ? "recover hard." : "no excuses."}</span><span class="stampnum">${PAD(new Date().getDate())}</span></div></div>
+    <div class="h2art artpanel"><div class="aphead"><span>UNIT 鉄-01</span><span>${d.rest ? "RECOVERY MODE" : "SYSTEM OVERVIEW"}</span><span class="rec">● LIVE</span></div>
+      <div class="apbody"><span class="tate" aria-hidden="true">${d.rest ? "休息もまた修行" : "鉄は熱いうちに打て"}</span>${ORBIT}<div class="disc${d.rest ? " teal" : ""}">${art ? `<img src="${art.url}" alt="">` : ""}</div>${RACK}<span class="scan"></span><span class="hand">${d.rest ? "recover hard." : "no excuses."}</span><span class="stampnum">${PAD(new Date().getDate())}</span></div>
+      <div class="apfoot">${barcode(daySeed(t))}<span>X: ${(daySeed(t) % 9000 / 7).toFixed(2)}<br>Y: -${(daySeed(t) % 7000 / 3).toFixed(2)}</span></div></div>
   </section>`;
   const allDays = [...new Set(WEEK.map((k) => (r.days[r.schedule[k]] || {}).name).filter(Boolean))];
   h += `<div class="band"><div class="marq"><span>${allDays.map(esc).join(" ／ ")} ／ 鍛錬 ／ 根性 ／ 継続は力なり ／&nbsp;</span><span aria-hidden="true">${allDays.map(esc).join(" ／ ")} ／ 鍛錬 ／ 根性 ／ 継続は力なり ／&nbsp;</span></div></div>`;
@@ -257,6 +265,8 @@ VIEWS.home = () => {
     h += `</div>${d.finisher ? `<p class="fin">Finisher · ${esc(d.finisher)}</p>` : ""}<p class="hint">Target weight comes from last session: hit the top of the rep range on every set and it goes up.</p></section>`;
   }
 
+  h += telemetry(r, key, t, bw, every);
+
   // ---- II. numbers
   const lastMon = addDays(mon, -7);
   const volW = store.sessions.filter((s) => s.date >= mon && s.date <= t).reduce((a, s) => a + volume(s), 0);
@@ -268,7 +278,7 @@ VIEWS.home = () => {
   const avgDur = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : 0;
   const bestEver = Object.entries(pr.best).sort((a, b) => b[1].v - a[1].v)[0];
   const tile = (val, label, hint, cls = "", extra = "") => `<div class="tile ${cls}"><b ${/^\d+(\.\d+)?$/.test(String(val)) ? `data-count="${val}"` : ""}>${val}</b><span>${label}</span><em>${hint}</em>${extra}</div>`;
-  h += `<section class="sec" data-r>${secH(2, "Your numbers")}<div class="tiles six">
+  h += `<section class="sec" data-r>${secH(3, "Your numbers")}<div class="tiles six">
     ${tile(streak, "Day streak", streak ? `best ${bestStreak()} days` : "log today to start it", "fire")}
     ${tile(`${wk}/${goal}`, "Lift days this week", wk >= goal ? "week goal hit" : `${goal - wk} to go`, "", `<div class="bar"><i style="width:${Math.min(100, (wk / goal) * 100)}%"></i></div>`)}
     ${tile(fmt(volW / 1000, 1), "Tonnes this week", volDelta == null ? "no data for last week" : `${volDelta >= 0 ? "▲" : "▼"} ${Math.abs(volDelta)}% vs last week`)}
@@ -279,7 +289,7 @@ VIEWS.home = () => {
 
   // ---- III. week
   const by = sessionsByDate();
-  h += `<section class="sec peach" data-r>${secH(3, "This week", "", `<a class="more" href="#/history">History →</a>`)}<div class="week">`;
+  h += `<section class="sec peach" data-r>${secH(4, "This week", "", `<a class="more" href="#/history">History →</a>`)}<div class="week">`;
   for (let i = 0; i < 7; i++) {
     const ds = addDays(mon, i), k = planFor(ds), dd = dayDef(routineFor(ds), k);
     const ss = (by[ds] || []).filter(isActive);
@@ -295,24 +305,58 @@ VIEWS.home = () => {
 
   // ---- IV. body
   const keyMetrics = ["weight", "bodyFat", "muscleMass", "waist", "restingHr", "bpSys"].filter((k) => metricSeries(k).length);
-  h += `<section class="sec" data-r>${secH(4, "Body", "", `<a class="more" href="#/body">All metrics →</a>`)}`;
+  h += `<section class="sec" data-r>${secH(5, "Body", "", `<a class="more" href="#/body">All metrics →</a>`)}`;
   if (keyMetrics.length) {
     h += `<div class="mgrid">${keyMetrics.slice(0, 4).map((k) => { const def = metricDef(k), ser = metricSeries(k), L = ser[ser.length - 1], P = ser[ser.length - 2], dd = P ? L.y - P.y : 0; return `<a class="metric" href="#/metric/${k}"><div class="k">${esc(def.label)}</div><div class="v">${esc(L.raw)}<small>${esc(def.unit)}</small></div><div class="d ${deltaClass(def, dd)}">${P ? `${dd > 0 ? "▲" : dd < 0 ? "▼" : "■"} ${fmt(Math.abs(dd), 1)} since ${nice(P.d)}` : nice(L.d)}</div>${spark(ser.map((s) => s.y))}</a>`; }).join("")}</div>`;
   } else h += `<div class="empty"><b>No readings yet</b>Send a body report in the Health chat, or <a href="#/body">log your weight</a>.</div>`;
   h += `</section>`;
 
   // ---- V. records
-  h += `<section class="sec" data-r>${secH(5, "Records", recentPRs.length ? "last 30 days" : "all time", `<a class="more" href="#/progress">Progress →</a>`)}`;
+  h += `<section class="sec" data-r>${secH(6, "Records", recentPRs.length ? "last 30 days" : "all time", `<a class="more" href="#/progress">Progress →</a>`)}`;
   const recs = recentPRs.length ? recentPRs.slice(-5).reverse().map((p) => [p.id, p.v, `+${fmt(p.v - p.prev)}`, p.date]) : Object.entries(pr.best).sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, b]) => [id, b.v, "", b.date]);
   h += recs.length ? `<div class="card y"><ul class="prlist">${recs.map(([id, v, plus, dt]) => `<li><span>${esc(exName(id))}<span class="tiny mute" style="display:block">${nice(dt)}</span></span><span>${fmt(v)} kg ${plus ? `<span class="tiny">${plus}</span>` : ""}</span></li>`).join("")}</ul><p class="hint" style="margin-top:8px">Estimated 1-rep max from your best set.</p></div>` : `<div class="empty"><b>No records yet</b>Every set you log builds your strength history.</div>`;
   h += `</section>`;
 
   // ---- VI. last session
   const last = store.sessions.find(isActive);
-  if (last) h += `<section class="sec" data-r>${secH(6, "Last session")}${sessRow(last)}</section>`;
+  if (last) h += `<section class="sec" data-r>${secH(7, "Last session")}${sessRow(last)}</section>`;
+  h += armory(r);
   h += `<section class="cta" data-r><span class="ctajp" aria-hidden="true">今日</span><p class="lbl">Ready? <span class="jp">準備はいいか</span></p><h2>Let's make<br>today count<span class="dot">.</span></h2>${doneToday ? `<a class="btn ghost" href="#/history">See your history ↗</a>` : `<a class="btn go" href="#/log">${startLabel} ↗</a>`}<p class="foot">Routine ${esc(r.id)} · <a href="#/routine">see the full plan</a></p></section>`;
   return h;
 };
+// ---- HUD telemetry: recovery status, terminal log, volume signal, deload warning
+const GROUP = { chest: "Chest / Triceps", back: "Back / Biceps", legs: "Quads / Calves", shoulders: "Delts / Core", post: "Glutes / Hams" };
+function telemetry(r, key, t, bw, every) {
+  const act = store.sessions.filter(isActive);
+  const rows = Object.keys(GROUP).filter((k) => r.days[k]).map((k) => {
+    const s = act.find((x) => x.day === k), ago = s ? daysBetween(s.date, t) : null;
+    const st = ago === 0 ? ["LOADED", "hot"] : ago != null && ago <= 2 ? ["RECOVERING", "warm"] : ["READY", "ok"];
+    return `<li class="${st[1]}${k === key ? " now" : ""}"><span>${GROUP[k]}</span><b>${k === key && ago !== 0 ? "TODAY" : st[0]}</b><i style="--p:${ago == null ? 100 : Math.min(100, ago * 25)}%"></i></li>`;
+  }).join("");
+  const pr = prData();
+  const log = [];
+  act.slice(0, 4).reverse().forEach((s) => {
+    log.push(`${s.date.slice(5)} ${esc(s.title)} · ${doneSets(s).length} sets${volume(s) ? ` · ${fmt(volume(s) / 1000, 1)} t` : ""}`);
+    (pr.bySession[s.id] || []).slice(0, 1).forEach((p) => log.push(`<em>PR ▲ ${esc(exName(p.id))} ${fmt(p.v)} kg</em>`));
+  });
+  if (!log.length) log.push("no sessions on record yet", "awaiting first transmission");
+  const tmr = addDays(t, 1), td = dayDef(routineFor(tmr), planFor(tmr));
+  const vals = Array.from({ length: 28 }, (_, i) => { const ds = addDays(t, i - 27); return store.sessions.filter((s) => s.date === ds).reduce((a, s) => a + volume(s) + (isActive(s) && !volume(s) ? 800 : 0), 0); });
+  const peak = Math.max(...vals);
+  const toDl = bw ? (every - bw) * 7 - ((parse(t).getDay() + 6) % 7) : null;
+  return `<section class="sec" data-r>${secH(2, "System status", "live from your log")}<div class="hud">
+    <div class="panel status"><div class="ph"><span>RECOVERY MATRIX</span><span>回復</span></div><ul>${rows}</ul><p class="pfoot">Ready = 3+ days since you trained it.</p></div>
+    <div class="panel term"><div class="ph"><span>IRONLOG_TERMINAL.EXE</span><span class="x">×</span></div><ol>${log.slice(-6).map((l, i) => `<li style="animation-delay:${(0.3 + i * 0.35).toFixed(2)}s">&gt; ${l}</li>`).join("")}<li class="next" style="animation-delay:${(0.3 + Math.min(6, log.length) * 0.35).toFixed(2)}s">&gt; next: ${td ? esc(td.name) : "—"}<span class="cur">_</span></li></ol></div>
+    <div class="panel sig"><div class="ph"><span>VOLUME SIGNAL · 28 DAYS</span><span class="rec">● REC</span></div>${wave(vals)}<div class="sigmeta"><div><span>PEAK</span><b>${peak ? fmt(peak / 1000, 1) + " t" : "—"}</b></div><div><span>DAYS ON</span><b>${vals.filter(Boolean).length}/28</b></div><div><span>TODAY</span><b>${vals[27] ? fmt(vals[27] / 1000, 1) + " t" : "—"}</b></div></div></div>
+    <div class="panel haz"><div class="stripes"></div><div class="ph"><span>${bw === every ? "DELOAD ACTIVE" : "NEXT DELOAD"}</span><span>警告</span></div><b>${bw === every ? "EASE OFF" : toDl != null ? `${Math.max(0, toDl)} DAYS` : "—"}</b><p class="pfoot">${bw === every ? "Lighter weights this week. Leave reps in the tank." : `Week ${bw || "?"} of ${every}. Push hard while you can.`}</p></div>
+  </div></section>`;
+}
+function armory(r) {
+  const eq = (r.equipment || []).join(" ").toLowerCase();
+  const tiles = [["plate", "Barbell + plates", "鉄板"], ["dumbbell", "Dumbbells", "鉄亜鈴"], ["bench", "Flat / incline bench", "台"]];
+  if (/rope/.test(eq)) tiles.push(["rope", "Skipping rope", "縄跳び"]);
+  return `<section class="sec" data-r>${secH(8, "Armory", "your home gym")}<div class="armory">${tiles.map(([k, l, jp], i) => `<div class="gear"><span class="gn">EQ-0${i + 1}</span><span class="gj">${jp}</span>${GEAR[k]}<b>${l}</b></div>`).join("")}<a class="gear go" href="#/routine"><span class="gn">PLAN</span><b>Full routine →</b><span class="gj big">計画</span></a></div></section>`;
+}
 function bestStreak() {
   const ds = [...new Set(store.sessions.filter(isActive).map((s) => s.date))].sort();
   let best = 0, run = 0, prev = null;
@@ -516,7 +560,7 @@ VIEWS.history = () => {
     const cls = ds > t ? "f" : ss.some(isLift) ? "l" : ss.length ? "r" : "";
     h += `<i class="${cls}${ds === t ? " t" : ""}" title="${ds}"></i>`;
   }
-  h += `</div><div class="legend"><span><i style="background:var(--lime)"></i>Lift</span><span><i style="background:var(--cyan)"></i>Cardio / mobility</span><span><i style="background:var(--bg2)"></i>Nothing</span></div></div>`;
+  h += `</div><div class="legend"><span><i style="background:var(--acc)"></i>Lift</span><span><i style="background:var(--teal)"></i>Cardio / mobility</span><span><i style="background:var(--line)"></i>Nothing</span></div></div>`;
   if (!all.length) h += `<div class="empty"><b>Clean slate</b>Your first logged session shows up here.</div>`;
   let curM = "";
   let open = false;
