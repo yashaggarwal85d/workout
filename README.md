@@ -2,7 +2,7 @@
 
 A static, no-build website for logging home-gym sessions, following the current routine (with every past routine version kept), tracking PRs and streaks, and charting body metrics. Neo-brutalist dark theme, built for iPhone and iPad first, installable to the Home Screen.
 
-**Live site:** https://yashaggarwal85d.github.io/workout/ (after GitHub Pages is switched on: Settings → Pages → Source: *GitHub Actions*).
+**Live site:** https://yashaggarwal85d.github.io/workout/ (GitHub Pages, deployed from the `main` branch root).
 
 ## Logging a session from your phone
 

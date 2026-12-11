@@ -1,6 +1,6 @@
 # Notes for Claude
 
-This repo is Yash's home-gym training site (static, GitHub Pages, no build). Yash asks for changes in chat; the data files are the source of truth. Always keep JSON valid (the deploy workflow fails on invalid JSON). The app itself commits session logs straight to `main`, so pull before editing data.
+This repo is Yash's home-gym training site (static, GitHub Pages, no build). Yash asks for changes in chat; the data files are the source of truth. Always keep JSON valid (an invalid file breaks the site); check with `python3 -m json.tool`. The app itself commits session logs straight to `main`, so pull before editing data.
 
 ## Changing the routine (never edit an old version)
 
