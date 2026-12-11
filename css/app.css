@@ -542,3 +542,16 @@ body.shake .shell { animation: none; }
 }
 .gear.go { grid-column: 1 / -1; aspect-ratio: auto; min-height: 120px; }
 .gear.go .gj.big { top: auto; bottom: 6px; left: auto; right: 14px; }
+
+/* background art layer */
+.bgart { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-stars { position: absolute; inset: -5%; width: 110%; height: 110%; animation: drift 90s linear infinite alternate; }
+.bg-stars .tw { animation: blink 2.6s ease-in-out infinite; }
+@keyframes drift { to { transform: translate(-3%, -2%); } }
+.bg-orbit { position: absolute; width: 150vmax; height: 150vmax; right: -70vmax; top: -40vmax; animation: spin 240s linear infinite; }
+.bg-kanji { position: absolute; left: -6vw; bottom: -10vh; font: 900 clamp(320px, 70vw, 760px)/1 var(--jp); color: #ffffff09; }
+.bg-coord { position: absolute; font: 400 9.5px var(--mono); letter-spacing: .12em; color: #8d939c66; }
+.bg-coord.tl { left: 14px; top: calc(8px + var(--safe-t)); display: none; }
+.bg-coord.br { display: none; right: 14px; }
+@media (min-width: 900px) { .bg-coord.tl { display: block; left: 120px; } .bg-coord.br { display: block; bottom: 12px; } }
+body::before { z-index: 0; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px), radial-gradient(60% 50% at 85% 10%, #ff6a1f14, transparent 70%), radial-gradient(50% 40% at 0% 90%, #5ed3c80c, transparent 70%); background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%; }
