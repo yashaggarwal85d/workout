@@ -1,0 +1,36 @@
+# Deploys the site to GitHub Pages and bakes the WRITE_TOKEN secret into js/secret.js,
+# so every device can log sessions without setup. Yash chose this on 2026-12-11 knowing
+# the token becomes readable in the public site. Pages source must be "GitHub Actions".
+name: Deploy site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bake token
+        env:
+          WRITE_TOKEN: ${{ secrets.WRITE_TOKEN }}
+        run: |
+          if [ -z "$WRITE_TOKEN" ]; then echo "::warning::WRITE_TOKEN secret is empty"; fi
+          printf 'export const BAKED_TOKEN = "%s";\n' "$WRITE_TOKEN" > js/secret.js
+          rm -rf .github
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

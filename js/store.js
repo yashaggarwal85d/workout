@@ -2,6 +2,8 @@
 // Without a GitHub token the site still works read-only, and new sessions are
 // kept on this device (outbox) until a token is added.
 
+import { BAKED_TOKEN } from "./secret.js";
+
 const LS = {
   token: "gt.token",
   repo: "gt.repo",
@@ -24,7 +26,8 @@ export const store = {
 };
 
 // ---------- settings ----------
-export function getToken() { return lsGet(LS.token, ""); }
+export function getToken() { return lsGet(LS.token, "") || BAKED_TOKEN || ""; }
+export const isBaked = () => !lsGet(LS.token, "") && !!BAKED_TOKEN;
 export function setToken(t) { lsSet(LS.token, t ? t.trim() : null); }
 export function getRepo() {
   const saved = lsGet(LS.repo);

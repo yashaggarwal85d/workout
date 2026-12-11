@@ -28,7 +28,9 @@ Append one object to `entries` in `data/metrics.json`, keeping `entries` sorted 
 
 `data/sessions/<year>.json` → `{ year, sessions: [...] }`, and `data/sessions/index.json` lists the years. If Yash pastes sessions in chat (from *Copy unsynced for Claude*), merge them by `id`, add the year to the index if new.
 
-## Device pairing
+## Device access (baked token)
+
+Yash chose (2026-12-11, after being told the risk) to bake the `WRITE_TOKEN` repo secret into the deployed site: `.github/workflows/pages.yml` writes it into `js/secret.js` at deploy, so every device can log with no setup. It is readable by anyone viewing the site. In the repo `js/secret.js` must stay empty: never commit a real token. Pages source must be "GitHub Actions". A token pasted in Settings overrides the baked one.
 
 Never commit a GitHub token (repo is public). Each device stores the token in localStorage. To avoid re-creating tokens, Settings → *Link another device* copies a pairing code (`IRONLOG1:` + base64 of token/repo) or shares a `#/pair/<code>` link; new devices tap *Paste pairing code* (home banner or Settings).
 
