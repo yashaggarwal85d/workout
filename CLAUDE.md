@@ -46,6 +46,6 @@ Motion is bold but calm (slide-up titles, disc spin-in, marquee). No particles o
 
 Shambhavi Mahamudra was removed from the routine at Yash's request; don't add it back.
 
-Poster images and custom lines are added by Yash in Settings and stored only on his device (`js/posters.js`, IndexedDB); never commit copyrighted character art or quotes to this public repo. Built-in lines in `posters.js` are original.
+Settings page was removed (Yash's request). Art = public-domain prints from The Met Open Access (CC0) in `art/warriors/`, listed in `js/gallery.js` (hero disc + Warriors gallery). Quotes in `js/gallery.js` are public-domain writers/philosophers. Yash asked for copied movie/TV quotes and internet character art; declined because the repo and site are public (copyright). Don't add copyrighted images or movie/TV lines.
 
 iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.

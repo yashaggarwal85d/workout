@@ -4,6 +4,7 @@ import {
 } from "./store.js";
 import { initFx, setMode, burst, frontFx, reveal, shake, countUp } from "./fx.js";
 import { RACK, GEAR, ORBIT, barcode, wave } from "./art.js";
+import { WARRIORS, QUOTES, REST_QUOTES } from "./gallery.js";
 import { listPosters, addPosters, removePoster, getLines, setLines, DEFAULT_LINES, REST_LINES } from "./posters.js";
 let POSTERS = [];
 
@@ -181,7 +182,7 @@ function render() {
 }
 
 // Decorative Japanese captions under headings (aesthetic only).
-const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "Customize": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫" };
+const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "Customize": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫", "Warriors": "戦士" };
 const TAG = { "History": "LOG.ARCHIVE", "Progress": "STRENGTH.CURVE", "Body": "BIO.METRICS", "Settings": "CONFIG", "Customize": "CONFIG", "The week": "SCHEDULE", "Routine history": "VERSIONS" };
 function addJP(root) {
   root.querySelectorAll(".sec > h2").forEach((h, i) => {
@@ -225,10 +226,8 @@ VIEWS.home = () => {
   const bw = blockWeek(t), every = (r.deload && r.deload.every) || 8;
   const pr = prData();
   const recentPRs = store.sessions.filter((s) => daysBetween(s.date, t) <= 30).flatMap((s) => pr.bySession[s.id].map((p) => ({ ...p, date: s.date })));
-  const mine = getLines();
-  const lines = d.rest ? REST_LINES.concat(mine) : (mine.length ? mine.concat(mine, DEFAULT_LINES) : DEFAULT_LINES);
-  const vow = pick(lines, daySeed(t));
-  const art = POSTERS.length ? pick(POSTERS, daySeed(t)) : null;
+  const vow = pick(d.rest ? REST_QUOTES : QUOTES, daySeed(t));
+  const art = { url: pick(WARRIORS, daySeed(t)).src };
   const hr = new Date().getHours();
   const startLabel = draft && draft.date === t ? "Continue session" : d.rest ? "Start easy day" : "Start workout";
 
@@ -242,7 +241,7 @@ VIEWS.home = () => {
       <p class="lbl acc">${doneToday ? "Done today ✓" : d.rest ? "Today · rest day" : "Today's workout"}</p>
       <h1 class="slam" style="font-size:min(132px, ${(108 / Math.max(...words.split(" ").map((w) => w.length))).toFixed(2)}cqw)">${esc(words)}<span class="dot">.</span></h1>
       ${d.sub ? `<p class="sub">${esc(d.sub)}</p>` : ""}
-      <p class="lede">${esc(vow)}</p>
+      <p class="lede">“${esc(vow.q)}” <span class="by">— ${esc(vow.a)}</span></p>
       <div class="h2meta"><div><b>${nLifts}</b><span>${d.rest ? "tasks" : "lifts"}</span></div>${d.rest ? "" : `<div><b>${nSets}</b><span>sets</span></div>`}<div><b>~${d.rest ? 45 : 60}</b><span>min</span></div></div>
       ${doneToday ? `<a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session ↗</a>` : `<a class="btn go" href="#/log">${startLabel} ↗</a>`}
     </div>
@@ -321,6 +320,7 @@ VIEWS.home = () => {
   // ---- VI. last session
   const last = store.sessions.find(isActive);
   if (last) h += `<section class="sec" data-r>${secH(7, "Last session")}${sessRow(last)}</section>`;
+  h += gallery(t);
   h += armory(r);
   h += `<section class="cta" data-r><span class="ctajp" aria-hidden="true">今日</span><p class="lbl">Ready? <span class="jp">準備はいいか</span></p><h2>Let's make<br>today count<span class="dot">.</span></h2>${doneToday ? `<a class="btn ghost" href="#/history">See your history ↗</a>` : `<a class="btn go" href="#/log">${startLabel} ↗</a>`}<p class="foot">Routine ${esc(r.id)} · <a href="#/routine">see the full plan</a></p></section>`;
   return h;
@@ -352,11 +352,15 @@ function telemetry(r, key, t, bw, every) {
     <div class="panel haz"><div class="stripes"></div><div class="ph"><span>${bw === every ? "DELOAD ACTIVE" : "NEXT DELOAD"}</span><span>警告</span></div><b>${bw === every ? "EASE OFF" : toDl != null ? `${Math.max(0, toDl)} DAYS` : "—"}</b><p class="pfoot">${bw === every ? "Lighter weights this week. Leave reps in the tank." : `Week ${bw || "?"} of ${every}. Push hard while you can.`}</p></div>
   </div></section>`;
 }
+function gallery(t) {
+  const start = daySeed(t) % WARRIORS.length, list = WARRIORS.slice(start).concat(WARRIORS.slice(0, start));
+  return `<section class="sec" data-r>${secH(8, "Warriors", "public-domain prints")}<div class="gallery">${list.map((w, i) => `<a class="print${w.tall ? " tall" : ""}" href="${esc(w.url)}" target="_blank" rel="noopener"><img src="${esc(w.src)}" alt="${esc(w.title)}" loading="lazy"><span class="pn2">PRT-${PAD(i + 1)}</span><span class="cap"><b>${esc(w.title)}</b>${esc(w.artist || "")}${w.date ? ` · ${esc(w.date)}` : ""}</span></a>`).join("")}</div><p class="hint">Art: The Met, Open Access (public domain).</p></section>`;
+}
 function armory(r) {
   const eq = (r.equipment || []).join(" ").toLowerCase();
   const tiles = [["plate", "Barbell + plates", "鉄板"], ["dumbbell", "Dumbbells", "鉄亜鈴"], ["bench", "Flat / incline bench", "台"]];
   if (/rope/.test(eq)) tiles.push(["rope", "Skipping rope", "縄跳び"]);
-  return `<section class="sec" data-r>${secH(8, "Armory", "your home gym")}<div class="armory">${tiles.map(([k, l, jp], i) => `<div class="gear"><span class="gn">EQ-0${i + 1}</span><span class="gj">${jp}</span>${GEAR[k]}<b>${l}</b></div>`).join("")}<a class="gear go" href="#/routine"><span class="gn">PLAN</span><b>Full routine →</b><span class="gj big">計画</span></a></div></section>`;
+  return `<section class="sec" data-r>${secH(9, "Armory", "your home gym")}<div class="armory">${tiles.map(([k, l, jp], i) => `<div class="gear"><span class="gn">EQ-0${i + 1}</span><span class="gj">${jp}</span>${GEAR[k]}<b>${l}</b></div>`).join("")}<a class="gear go" href="#/routine"><span class="gn">PLAN</span><b>Full routine →</b><span class="gj big">計画</span></a></div></section>`;
 }
 function bestStreak() {
   const ds = [...new Set(store.sessions.filter(isActive).map((s) => s.date))].sort();
