@@ -146,13 +146,13 @@ function navHTML() {
   return items.map(([k, l]) => `<a href="#/${k}" class="${k === "log" ? "log " : ""}${on === k ? "on" : ""}" ${on === k ? 'aria-current="page"' : ""}>${icon(k)}<span>${l}</span></a>`).join("");
 }
 function topbar(extra = "") {
-  return `<div class="topbar"><a class="logo" href="#/home">IRONLOG <span>/ 01</span><i class="jp">鉄の記録</i></a><span class="sp"></span>${extra}<a class="pill" href="#/log">Train ↗</a><a class="iconbtn" href="#/settings" aria-label="Settings">${icon("gear")}</a></div>`;
+  return `<div class="topbar"><a class="logo" href="#/home">IRONLOG <span>/ 01</span><i class="jp">鉄の記録</i></a><span class="sp"></span>${extra}<a class="pill" href="#/log">Train ↗</a></div>`;
 }
 function syncBanner() {
   const n = getOutbox().length + getMetricOutbox().length;
   let h = "";
-  if (store.error) h += `<div class="banner bad">${esc(store.error)}${isBaked() ? "" : ` <a class="btn sm dark" href="#/settings">Fix</a>`}</div>`;
-  if (n) h += `<div class="banner"><span>${n} item${n > 1 ? "s" : ""} saved on this device only</span>${getToken() ? `<button class="btn sm dark" data-act="sync">Sync now</button>` : `<a class="btn sm dark" href="#/settings">Connect GitHub</a>`}</div>`;
+  if (store.error) h += `<div class="banner bad">${esc(store.error)}${isBaked() ? "" : ``}</div>`;
+  if (n) h += `<div class="banner"><span>${n} item${n > 1 ? "s" : ""} saved on this device only</span>${getToken() ? `<button class="btn sm dark" data-act="sync">Sync now</button>` : ``}</div>`;
   return h;
 }
 function toast(msg, bad) {
@@ -168,6 +168,7 @@ const VIEWS = {};
 function render() {
   parseRoute();
   $("#nav").innerHTML = navHTML();
+  if (route.name === "settings") { location.replace("#/home"); route.name = "home"; }
   const v = VIEWS[route.name] || VIEWS.home;
   app().innerHTML = v(...route.args);
   document.body.classList.toggle("notlog", route.name !== "log");
@@ -232,7 +233,6 @@ VIEWS.home = () => {
   const startLabel = draft && draft.date === t ? "Continue session" : d.rest ? "Start easy day" : "Start workout";
 
   let h = topbar() + syncBanner();
-  if (!getToken() && !isBaked()) h += `<div class="banner"><span>This device isn't connected yet, so logs stay here only.</span><button class="btn sm pink" data-act="pastepair">Paste pairing code</button><a class="btn sm dark" href="#/settings">Set up</a></div>`;
   const nLifts = d.rest ? d.items.length : d.exercises.length, nSets = d.rest ? 0 : d.exercises.reduce((a, e) => a + e.sets, 0);
   const words = d.name.toUpperCase();
   h += `<section class="hero2${doneToday ? " done" : ""}">
@@ -531,7 +531,7 @@ function celebrate(s, res) {
       <a><b class="bignum" data-count="${s.rest ? Object.keys(s.restItems || {}).length : (vol / 1000).toFixed(1)}">0</b><span>${s.rest ? "tasks" : "tonnes"}</span></a>
       <a><b class="bignum fire" data-count="${streak}">0</b><span>day streak</span></a></div>
     ${pr.length ? `<div class="orn">✦ new records ✦</div><ul class="prlist">${pr.map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg (+${fmt(p.v - p.prev)})</span></li>`).join("")}</ul>` : ""}
-    <p class="small mute" style="margin:16px 0 0">${res.synced ? "Saved to GitHub." : res.reason === "no-token" ? "Saved on this device. Connect GitHub in Settings to keep it forever." : "Saved on this device. Upload failed (" + esc(res.reason) + "), it will retry."}</p>
+    <p class="small mute" style="margin:16px 0 0">${res.synced ? "Saved to GitHub." : res.reason === "no-token" ? "Saved on this device. It will sync automatically." : "Saved on this device. Upload failed (" + esc(res.reason) + "), it will retry."}</p>
     <div class="stack" style="margin-top:16px"><a class="btn go" href="#/home">Onward</a><a class="btn ghost" style="width:100%" href="#/session/${esc(s.id)}">View session</a></div></div></div>`;
   document.body.appendChild(ov);
   countUp(ov);
