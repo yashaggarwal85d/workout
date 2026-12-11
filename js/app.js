@@ -181,6 +181,22 @@ function render() {
 const SIGIL = `<svg class="sigil" viewBox="0 0 200 200" fill="none" stroke="#ebe3d2" aria-hidden="true"><circle cx="100" cy="100" r="92" stroke-width="1.5"/><circle cx="100" cy="100" r="80" stroke-width=".8" stroke-dasharray="2 6"/><path d="M100 18v150M92 150h16M80 140h40l-6 6H86zM100 24l6 10v96h-12V34z" stroke-width="2"/><circle cx="100" cy="176" r="6" stroke-width="2"/><path d="M30 100h20M150 100h20M100 8v6" stroke-width="1.5"/></svg>`;
 const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 const daySeed = (d) => { const x = parse(d); return x.getFullYear() * 400 + x.getMonth() * 31 + x.getDate(); };
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+const secH = (n, title, sub = "", link = "") => `<div class="sechead"><span class="rn">${ROMAN[n - 1]}</span><h2>${title}</h2>${sub ? `<small>${sub}</small>` : ""}${link}</div>`;
+
+// What to lift today, from last time's sets and the rep range.
+const SMALL_INC = /\bDB\b|dumbbell|hammer|lateral|rear delt|fly|pullover|step-up|goblet|split squat|single-leg|shrug/i;
+function target(ex, date) {
+  const last = lastSetsFor(ex.id, date);
+  const hi = ex.reps[1];
+  if (!last) return { kg: "", text: "First time: find a weight you can do for " + (ex.reps[0] === hi ? hi : ex.reps.join("–")) + " clean reps", up: false, last: null };
+  const top = Math.max(0, ...last.map((x) => num(x.kg)));
+  const hit = last.length >= ex.sets && last.every((x) => num(x.reps) >= hi);
+  if (!top) return { kg: "", text: hit ? "Hit every set last time: add a rep or slow the tempo" : `Chase ${hi} reps on every set`, up: hit, last };
+  const inc = SMALL_INC.test(ex.name) ? 2 : 2.5;
+  return hit ? { kg: top + inc, text: `${fmt(top + inc)} kg (+${inc}): you earned it`, up: true, last } : { kg: top, text: `${fmt(top)} kg again: chase ${hi} reps on every set`, up: false, last };
+}
+const lastStr = (last) => (last ? last.map((x) => `${x.kg || "BW"}×${x.reps}`).join(" · ") : "first time");
 
 VIEWS.home = () => {
   const t = today(), r = routineFor(t), key = planFor(t), d = dayDef(r, key);
@@ -197,31 +213,56 @@ VIEWS.home = () => {
   const vow = pick(lines, daySeed(t));
   const art = POSTERS.length ? pick(POSTERS, daySeed(t)) : null;
   const hr = new Date().getHours();
+  const startLabel = draft && draft.date === t ? "Continue session" : d.rest ? "Start easy day" : "Start workout";
 
   let h = topbar() + syncBanner();
   h += `<p class="greet rise">${hr < 12 ? "Morning" : hr < 17 ? "Afternoon" : "Evening"}, ${esc((store.config && store.config.athlete) || "warrior")} · ${nice(t, { weekday: "long", day: "numeric", month: "long" })}</p>`;
 
+  // ---- poster
   h += `<section class="mission${d.rest ? " easy" : ""}${doneToday ? " done" : ""}">${art ? `<div class="art"><img src="${art.url}" alt=""></div>` : SIGIL}
-    <div class="kicker"><span>${d.rest ? "Day of rest" : "Today's battle"}</span><span>${bw === every ? "Deload" : bw ? `Week ${bw} of ${every}` : ""}</span></div>
-    <h1 style="font-size:min(clamp(34px, 12.5vw, 100px), ${(100 / (Math.max(...d.name.split(" ").map((w) => w.length)) * 0.86)).toFixed(2)}vw)">${esc(d.name)}${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</h1>
+    <div class="kicker"><span>${d.rest ? "Rest day" : "Today"}</span><span>${bw === every ? "Deload week" : bw ? `Block week ${bw}/${every}` : ""}</span></div>
+    <h1 style="font-size:min(clamp(34px, 12vw, 92px), ${(100 / (Math.max(...d.name.split(" ").map((w) => w.length)) * 0.86)).toFixed(2)}vw)">${esc(d.name)}${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</h1>
     <p class="vow">“${esc(vow)}”</p>`;
-  if (doneToday) {
-    h += `<span class="stamp">DONE</span><p class="meta">Today is won. Eat. Sleep. Return.</p><a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session</a>`;
-  } else {
-    h += `<p class="meta">${d.rest ? `${d.items.length} tasks · cardio + mobility` : `${d.exercises.length} lifts · ${d.exercises.reduce((a, e) => a + e.sets, 0)} sets${d.finisher ? " · finisher" : ""}`}</p>
-      <a class="btn go" href="#/log">${draft && draft.date === t ? "Return to battle" : d.rest ? "Begin" : "Into battle"}</a>`;
-  }
-  if (bw === every && !d.rest) h += `<p class="small" style="margin:12px 0 0;letter-spacing:.1em;text-transform:uppercase">Deload: ${esc(r.deload.intensity)}</p>`;
+  if (doneToday) h += `<span class="stamp">DONE</span><p class="meta">Today is won. Eat, sleep, return.</p><a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session</a>`;
+  else h += `<p class="meta">${d.rest ? `${d.items.length} tasks · ~45 min` : `${d.exercises.length} lifts · ${d.exercises.reduce((a, e) => a + e.sets, 0)} sets · ~60 min`}</p><a class="btn go" href="#/log">${startLabel}</a>`;
   h += `</section>`;
+  if (bw === every && !d.rest) h += `<div class="banner info">Deload week: use ${esc(r.deload.intensity)} and stop well short of failure.</div>`;
 
-  h += `<div class="strip" data-r>
-    <a href="#/history">${streak ? `<b class="fire" data-count="${streak}">${streak}</b><span>Day streak</span>` : `<em>Light the fire</em><span>Streak starts today</span>`}</a>
-    <a href="#/history"><b data-count="${wk}">${wk}</b><span>of ${goal} lift days</span></a>
-    <a href="#/progress">${recentPRs.length ? `<b class="fire" data-count="${recentPRs.length}">${recentPRs.length}</b><span>PRs this month</span>` : `<em>Yours to take</em><span>PRs this month</span>`}</a>
-  </div>`;
+  // ---- I. today's plan
+  if (d.rest) {
+    h += `<section class="sec" data-r>${secH(1, "Today's plan", "easy day")}<div class="plan">${d.items.map((x, i) => `<div class="pl"><span class="pn">${i + 1}</span><div class="grow"><b>${esc(x)}</b></div></div>`).join("")}</div></section>`;
+  } else {
+    h += `<section class="sec" data-r>${secH(1, "Today's plan", "your targets")}<div class="plan">`;
+    d.exercises.forEach((e, i) => {
+      const tg = target(e, t);
+      h += `<a class="pl" href="#/log"><span class="pn">${i + 1}</span><div class="grow"><b>${esc(e.name)}</b><span class="sr">${e.sets} × ${e.reps[0] === e.reps[1] ? e.reps[0] : e.reps.join("–")}${e.heavy ? " · heavy" : ""}${e.note ? " · " + esc(e.note) : ""}</span><span class="lt">Last: ${esc(lastStr(tg.last))}</span></div><span class="tg${tg.up ? " up" : ""}">${tg.kg ? `${fmt(tg.kg)}<small>kg</small>` : `<small>pick a<br>weight</small>`}${tg.up ? "<i>▲</i>" : ""}</span></a>`;
+    });
+    h += `</div>${d.finisher ? `<p class="fin">Finisher · ${esc(d.finisher)}</p>` : ""}<p class="hint">Target weight comes from last session: hit the top of the rep range on every set and it goes up.</p></section>`;
+  }
 
+  // ---- II. numbers
+  const lastMon = addDays(mon, -7);
+  const volW = store.sessions.filter((s) => s.date >= mon && s.date <= t).reduce((a, s) => a + volume(s), 0);
+  const volL = store.sessions.filter((s) => s.date >= lastMon && s.date < mon).reduce((a, s) => a + volume(s), 0);
+  const volDelta = volL ? Math.round(((volW - volL) / volL) * 100) : null;
+  const act = store.sessions.filter(isActive);
+  const monthN = act.filter((s) => s.date.slice(0, 7) === t.slice(0, 7)).length;
+  const durs = act.filter((s) => s.durationMin).slice(0, 10).map((s) => s.durationMin);
+  const avgDur = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : 0;
+  const bestEver = Object.entries(pr.best).sort((a, b) => b[1].v - a[1].v)[0];
+  const tile = (val, label, hint, cls = "", extra = "") => `<div class="tile ${cls}"><b ${/^\d+(\.\d+)?$/.test(String(val)) ? `data-count="${val}"` : ""}>${val}</b><span>${label}</span><em>${hint}</em>${extra}</div>`;
+  h += `<section class="sec" data-r>${secH(2, "Your numbers")}<div class="tiles six">
+    ${tile(streak, "Day streak", streak ? `best ${bestStreak()} days` : "log today to start it", "fire")}
+    ${tile(`${wk}/${goal}`, "Lift days this week", wk >= goal ? "week goal hit" : `${goal - wk} to go`, "", `<div class="bar"><i style="width:${Math.min(100, (wk / goal) * 100)}%"></i></div>`)}
+    ${tile(fmt(volW / 1000, 1), "Tonnes this week", volDelta == null ? "no data for last week" : `${volDelta >= 0 ? "▲" : "▼"} ${Math.abs(volDelta)}% vs last week`)}
+    ${tile(recentPRs.length, "PRs · 30 days", bestEver ? `top lift: ${esc(exName(bestEver[0]))}` : "first ones come fast")}
+    ${tile(act.length, "Sessions logged", `${monthN} this month`)}
+    ${tile(avgDur || "—", "Avg minutes", avgDur ? "last 10 sessions" : "times itself when you log")}
+  </div></section>`;
+
+  // ---- III. week
   const by = sessionsByDate();
-  h += `<section class="sec" data-r><h2>This week</h2><div class="week">`;
+  h += `<section class="sec" data-r>${secH(3, "This week", "", `<a class="more" href="#/history">History →</a>`)}<div class="week">`;
   for (let i = 0; i < 7; i++) {
     const ds = addDays(mon, i), k = planFor(ds), dd = dayDef(routineFor(ds), k);
     const ss = (by[ds] || []).filter(isActive);
@@ -229,18 +270,38 @@ VIEWS.home = () => {
     const href = ss.length ? `#/session/${esc(ss[0].id)}` : ds === t ? "#/log" : `#/log/${ds}`;
     h += `<a class="wd ${cls}${ds === t ? " today" : ""}" href="${href}"><span class="d">${WEEK[i]}</span><span class="n">${ss.length ? "✦" : parse(ds).getDate()}</span><span class="t">${dd ? esc(dd.rest ? "Rest" : dd.name.split(" ")[0]) : ""}</span></a>`;
   }
-  h += `</div></section>`;
+  h += `</div>`;
+  const tmr = addDays(t, 1), td = dayDef(routineFor(tmr), planFor(tmr));
+  if (td) h += `<p class="upnext"><span>Tomorrow</span> ${esc(td.name)}${td.rest ? " · easy day" : ` · ${td.exercises.length} lifts`}</p>`;
+  if (bw) h += `<div class="block">${Array.from({ length: every }, (_, i) => `<i class="${i + 1 < bw ? "past" : ""}${i + 1 === bw ? " cur" : ""}${i + 1 === every ? " dl" : ""}">${i + 1 === every ? "DL" : "W" + (i + 1)}</i>`).join("")}</div><p class="hint">${bw === every ? "Deload week: lighter weights, let the body catch up." : `Training block: ${every - bw} hard week${every - bw > 1 ? "s" : ""} left before the deload.`}</p>`;
+  h += `</section>`;
 
-  if (recentPRs.length) h += `<section class="card y" data-r><h2>Fresh records <small>last 30 days</small></h2><ul class="prlist">${recentPRs.slice(-6).reverse().map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg <span class="tiny">+${fmt(p.v - p.prev)}</span></span></li>`).join("")}</ul></section>`;
+  // ---- IV. body
+  const keyMetrics = ["weight", "bodyFat", "muscleMass", "waist", "restingHr", "bpSys"].filter((k) => metricSeries(k).length);
+  h += `<section class="sec" data-r>${secH(4, "Body", "", `<a class="more" href="#/body">All metrics →</a>`)}`;
+  if (keyMetrics.length) {
+    h += `<div class="mgrid">${keyMetrics.slice(0, 4).map((k) => { const def = metricDef(k), ser = metricSeries(k), L = ser[ser.length - 1], P = ser[ser.length - 2], dd = P ? L.y - P.y : 0; return `<a class="metric" href="#/metric/${k}"><div class="k">${esc(def.label)}</div><div class="v">${esc(L.raw)}<small>${esc(def.unit)}</small></div><div class="d ${deltaClass(def, dd)}">${P ? `${dd > 0 ? "▲" : dd < 0 ? "▼" : "■"} ${fmt(Math.abs(dd), 1)} since ${nice(P.d)}` : nice(L.d)}</div>${spark(ser.map((s) => s.y))}</a>`; }).join("")}</div>`;
+  } else h += `<div class="empty"><b>No readings yet</b>Send a body report in the Health chat, or <a href="#/body">log your weight</a>.</div>`;
+  h += `</section>`;
 
-  if (bw) h += `<section class="card" data-r><h2>The block <small>${bw === every ? "deload week" : `${every - bw} weeks of war until the deload`}</small></h2><div class="block">${Array.from({ length: every }, (_, i) => `<i class="${i + 1 < bw ? "past" : ""}${i + 1 === bw ? " cur" : ""}${i + 1 === every ? " dl" : ""}">${i + 1 === every ? "DL" : "W" + (i + 1)}</i>`).join("")}</div></section>`;
+  // ---- V. records
+  h += `<section class="sec" data-r>${secH(5, "Records", recentPRs.length ? "last 30 days" : "all time", `<a class="more" href="#/progress">Progress →</a>`)}`;
+  const recs = recentPRs.length ? recentPRs.slice(-5).reverse().map((p) => [p.id, p.v, `+${fmt(p.v - p.prev)}`, p.date]) : Object.entries(pr.best).sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([id, b]) => [id, b.v, "", b.date]);
+  h += recs.length ? `<div class="card y"><ul class="prlist">${recs.map(([id, v, plus, dt]) => `<li><span>${esc(exName(id))}<span class="tiny mute" style="display:block">${nice(dt)}</span></span><span>${fmt(v)} kg ${plus ? `<span class="tiny">${plus}</span>` : ""}</span></li>`).join("")}</ul><p class="hint" style="margin-top:8px">Estimated 1-rep max from your best set.</p></div>` : `<div class="empty"><b>No records yet</b>Every set you log builds your strength history.</div>`;
+  h += `</section>`;
 
+  // ---- VI. last session
   const last = store.sessions.find(isActive);
-  if (last) h += `<section class="sec" data-r><h2>Last session</h2>${sessRow(last)}</section>`;
-  else h += `<section class="card" data-r><p class="quote">Every legend has a first day.<br>This is yours.</p></section>`;
-  h += `<div class="orn" data-r>✦</div><p class="foot">Routine ${esc(r.id)} · <a href="#/routine">the full plan</a></p>`;
+  if (last) h += `<section class="sec" data-r>${secH(6, "Last session")}${sessRow(last)}</section>`;
+  h += `<div class="orn" data-r>✦</div><p class="foot">Routine ${esc(r.id)} · <a href="#/routine">see the full plan</a></p>`;
   return h;
 };
+function bestStreak() {
+  const ds = [...new Set(store.sessions.filter(isActive).map((s) => s.date))].sort();
+  let best = 0, run = 0, prev = null;
+  for (const d of ds) { run = prev && daysBetween(prev, d) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  return best;
+}
 
 // ---------- LOG ----------
 let D = null; // working draft
@@ -264,6 +325,7 @@ function logHTML() {
   const d = dayDef(r, D.day) || { name: D.title, exercises: [] };
   const pr = prData();
   let h = `<div class="loghead"><div class="row between"><div class="grow"><div class="tiny mute" style="font-weight:700;text-transform:uppercase;letter-spacing:.08em">${D._editing ? "Editing · " : ""}${nice(D.date, { weekday: "short", day: "numeric", month: "short" })} · routine ${esc(D.routine)}</div><h1>${esc(D.title)}</h1></div><span class="clock" id="clock">0:00</span></div>`;
+  if (!D.rest) { const tot = D.exercises.reduce((a, e) => a + Math.max(e.sets.length, (e.target && e.target.sets) || 0), 0), dn = D.exercises.reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0), cur = D.exercises.findIndex((e) => !exDone(e)); h += `<div class="logprog"><span>${cur < 0 ? "All lifts done · finish below" : `Lift ${cur + 1} of ${D.exercises.length} · ${esc(D.exercises[cur].name)}`}</span><span>${dn}/${tot} sets</span></div>`; }
   h += `<div class="row" style="flex-wrap:nowrap;margin-top:10px"><div class="plates grow" style="margin:0">${D.exercises.map((e, i) => `<i class="${exDone(e) ? "on" : ""}" style="--pc:${PC[i % PC.length]}"></i>`).join("")}</div></div>`;
   h += `</div>`;
 
@@ -286,15 +348,14 @@ function logHTML() {
       const def = (d.exercises || []).find((x) => x.id === e.id) || {};
       const [lo, hi] = (e.target && e.target.reps) || def.reps || [0, 0];
       const last = lastSetsFor(e.id, D.date);
-      const up = last && last.length >= (e.target ? e.target.sets : 1) && last.every((x) => num(x.reps) >= hi);
+      const tg = target({ id: e.id, name: e.name, sets: e.target ? e.target.sets : e.sets.length, reps: [lo, hi] }, D.date);
       const prevBest = (() => { let b = 0; for (const t of pr.timeline[e.id] || []) if (t.date < D.date) b = Math.max(b, t.v); return b; })();
       const rest = def.rest || 90;
-      h += `<article class="ex${exDone(e) ? " done" : ""}" style="--pc:${PC[i % PC.length]}"><header><span class="num">${i + 1}</span><div><h3>${esc(e.name)}</h3><p class="tgt">${e.target ? e.target.sets : e.sets.length} × ${lo === hi ? lo : lo + "–" + hi}${def.heavy ? " · heavy" : ""}${def.note ? " · " + esc(def.note) : ""}</p></div></header>`;
-      if (last) h += `<p class="last">Last time: ${last.map((x) => `${esc(x.kg || "BW")}×${esc(x.reps || "–")}`).join(" · ")}</p>`;
-      if (up) h += `<p class="cue">⬆ You hit ${hi} on every set last time. Add weight today.</p>`;
+      h += `<article id="ex${i}" class="ex${exDone(e) ? " done" : ""}" style="--pc:${PC[i % PC.length]}"><header><span class="num">${i + 1}</span><div><h3>${esc(e.name)}</h3><p class="tgt">${e.target ? e.target.sets : e.sets.length} × ${lo === hi ? lo : lo + "–" + hi}${def.heavy ? " · heavy" : ""}${def.note ? " · " + esc(def.note) : ""}</p></div></header>`;
+      h += `<div class="exinfo"><div><span>Last time</span><b>${esc(lastStr(last))}</b></div><div class="${tg.up ? "up" : ""}"><span>Today's target</span><b>${esc(tg.text)}</b></div>${prevBest ? `<div><span>Best e1RM</span><b>${fmt(prevBest)} kg</b></div>` : ""}</div>`;
       h += `<div class="sets"><div class="sh"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>`;
       e.sets.forEach((s, j) => {
-        const lw = last && last[Math.min(j, last.length - 1)] ? last[Math.min(j, last.length - 1)].kg : "";
+        const lw = tg.kg !== "" ? fmt(tg.kg) : last && last[Math.min(j, last.length - 1)] ? last[Math.min(j, last.length - 1)].kg : "";
         const lr = hi || "";
         const isPR = s.done && prevBest > 0 && e1rm(num(s.kg), num(s.reps)) > prevBest + 0.01;
         h += `<div class="set${s.done ? " ok" : ""}"><span>${j + 1}</span>
@@ -303,7 +364,7 @@ function logHTML() {
           <button class="tick" data-act="tick" data-e="${i}" data-j="${j}" data-rest="${rest}" aria-pressed="${s.done}" aria-label="Mark set ${j + 1} done">✓</button>
           ${isPR ? `<span class="pr">★ New PR · ${fmt(e1rm(num(s.kg), num(s.reps)))} kg e1RM</span>` : ""}</div>`;
       });
-      h += `</div><div class="exbtns"><button class="btn sm ghost" data-act="addset" data-e="${i}">+ Set</button>${e.sets.length > 1 ? `<button class="btn sm ghost" data-act="rmset" data-e="${i}">− Set</button>` : ""}<button class="btn sm ghost" data-act="timer" data-s="${rest}">Rest ${Math.floor(rest / 60)}:${PAD(rest % 60)}</button></div></article>`;
+      h += `</div><div class="exbtns">${exDone(e) ? "" : `<button class="btn sm" data-act="allsets" data-e="${i}" data-rest="${rest}">✓ All sets as shown</button>`}<button class="btn sm ghost" data-act="addset" data-e="${i}">+ Set</button>${e.sets.length > 1 ? `<button class="btn sm ghost" data-act="rmset" data-e="${i}">− Set</button>` : ""}<button class="btn sm ghost" data-act="timer" data-s="${rest}">Rest ${Math.floor(rest / 60)}:${PAD(rest % 60)}</button></div></article>`;
     });
 
     if (d.finisher) h += `<section class="card sh-p"><h2>Finisher</h2><ul class="checks">${chk("finisher", "x", d.finisher, D.finisher)}</ul></section>`;
@@ -317,7 +378,7 @@ function logHTML() {
 
   h += `<div class="stack" style="margin-top:22px"><button class="btn big lime" data-act="finish">Finish & save 💾</button>
     <button class="btn ghost" style="width:100%" data-act="discard">${D._editing ? "Cancel editing" : "Discard draft"}</button></div>`;
-  h += `<p class="foot">Tap ✓ to log a set. Empty boxes use the grey numbers (last time's weight, top of the rep range). Ticking starts the rest timer.</p>`;
+  h += `<p class="foot">Tap ✓ to log a set. Grey numbers are today's target: leave a box empty to use them. Ticking starts the rest timer.</p>`;
   return h;
 }
 const chk = (grp, k, text, on) => `<li><label><input type="checkbox" data-act="chk" data-g="${grp}" data-k="${k}"${on ? " checked" : ""}><span>${text}</span></label></li>`;
@@ -361,6 +422,11 @@ function startTimer(sec) {
   clearInterval(tInt); tickTimer(); tInt = setInterval(tickTimer, 250);
 }
 
+function jumpNext(i) {
+  const n = D.exercises.findIndex((e, k) => k > i && !exDone(e));
+  const el = n >= 0 ? $("#ex" + n) : $('[data-act="finish"]');
+  if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: n >= 0 ? "start" : "center" }), 450);
+}
 function refreshLog() { const y = window.scrollY; app().innerHTML = logHTML(); window.scrollTo(0, y); startClock(); }
 
 function finalize(d) {
@@ -512,8 +578,15 @@ VIEWS.progress = (ex) => {
   } else h += `<div class="empty">One session logged. The chart appears after the second.</div>`;
   const rows = store.sessions.filter((s) => (s.exercises || []).some((e) => e.id === exSel)).slice(0, 10);
   h += `<table class="t"><thead><tr><th>Date</th><th>Sets</th><th class="n">e1RM</th></tr></thead><tbody>${rows.map((s) => { const e = s.exercises.find((x) => x.id === exSel); return `<tr><td><a href="#/session/${esc(s.id)}">${nice(s.date)}</a></td><td>${e.sets.filter((x) => x.done).map((x) => `${x.kg || "BW"}×${x.reps}`).join(", ")}</td><td class="n">${fmt(bestOf(e))}</td></tr>`; }).join("")}</tbody></table></div>`;
+  // overview of every lift
+  h += `<div class="card"><h2>All lifts <small>tap one to chart it</small></h2><table class="t"><thead><tr><th>Lift</th><th class="n">Last top set</th><th class="n">Best e1RM</th><th class="n">Trend</th></tr></thead><tbody>${ids.slice().sort((a, b) => exName(a).localeCompare(exName(b))).map((id) => {
+    const tl2 = pr.timeline[id], L = tl2[tl2.length - 1], P = tl2[tl2.length - 2];
+    const ls = store.sessions.find((s) => s.id === L.id), e = ls && ls.exercises.find((x) => x.id === id);
+    const top = e ? e.sets.filter((x) => x.done).reduce((m, x) => (num(x.kg) > num(m.kg) || (num(x.kg) === num(m.kg) && num(x.reps) > num(m.reps)) ? x : m), { kg: 0, reps: 0 }) : null;
+    const d = P ? L.v - P.v : 0;
+    return `<tr><td><a href="#/progress/${id}">${esc(exName(id))}</a></td><td class="n">${top ? `${top.kg || "BW"}×${top.reps}` : "—"}</td><td class="n">${fmt(pr.best[id].v)}</td><td class="n ${d > 0 ? "good" : d < 0 ? "bad" : "flat"}">${P ? (d > 0 ? "▲" : d < 0 ? "▼" : "■") + " " + fmt(Math.abs(d)) : "new"}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
   // all-time bests
-  h += `<div class="card"><h2>All-time bests</h2><ul class="prlist">${Object.entries(pr.best).sort((a, b) => b[1].v - a[1].v).map(([id, b]) => `<li><span>${esc(exName(id))}</span><span>${fmt(b.v)} kg</span></li>`).join("")}</ul></div>`;
   return h + `</section><p class="foot">e1RM = weight × (1 + reps ÷ 30). It lets sets with different reps be compared.</p>`;
 };
 
@@ -712,6 +785,12 @@ document.addEventListener("click", async (e) => {
       shake(r.left + r.width / 2, r.top + r.height / 2, isPR || exDone(ex));
     }
     persist(); invalidate(); refreshLog();
+    if (s.done && exDone(ex)) jumpNext(+b.dataset.e);
+  } else if (a === "allsets") {
+    const i = +b.dataset.e, ex = D.exercises[i], card = $("#ex" + i);
+    ex.sets.forEach((s, j) => { if (s.done) return; const row = card.querySelectorAll(".set")[j]; const ins = row.querySelectorAll("input"); if (s.kg === "") s.kg = ins[0].placeholder; if (s.reps === "") s.reps = ins[1].placeholder; s.done = true; });
+    const r = b.getBoundingClientRect(); shake(r.left + r.width / 2, r.top, true); startTimer(+b.dataset.rest);
+    persist(); invalidate(); refreshLog(); jumpNext(i);
   } else if (a === "addset") {
     const ex = D.exercises[+b.dataset.e], p = ex.sets[ex.sets.length - 1] || {};
     ex.sets.push({ kg: p.kg || "", reps: "", done: false }); persist(); refreshLog();
