@@ -2,7 +2,9 @@ import {
   store, loadAll, saveSession, deleteSession, flushOutbox, addMetricReading, testConnection,
   getToken, setToken, getRepo, setRepo, getDraft, setDraft, clearDraft, getOutbox, getMetricOutbox,
 } from "./store.js";
-import { computeGame, xpOnOffer, badges, nextRank, levelFromXp, XP } from "./game.js";
+import { initFx, setMode, burst, frontFx, reveal, shake, countUp } from "./fx.js";
+import { listPosters, addPosters, removePoster, getLines, setLines, DEFAULT_LINES, REST_LINES } from "./posters.js";
+let POSTERS = [];
 
 // ---------- helpers ----------
 const PAD = (n) => String(n).padStart(2, "0");
@@ -74,7 +76,7 @@ function prData() {
   }
   return (_prCache = { best, bySession, timeline });
 }
-const invalidate = () => { _prCache = null; _game = null; };
+const invalidate = () => { _prCache = null; };
 
 function sessionsByDate() { const m = {}; for (const s of store.sessions) (m[s.date] ||= []).push(s); return m; }
 
@@ -98,34 +100,6 @@ function weekStreak() {
   while (liftDaysInWeek(mon) >= goal) { n++; mon = addDays(mon, -7); }
   return n;
 }
-function bestDayStreak() {
-  const ds = [...new Set(store.sessions.filter(isActive).map((s) => s.date))].sort();
-  let best = 0, run = 0, prev = null;
-  for (const d of ds) { run = prev && daysBetween(prev, d) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
-  return best;
-}
-function bestWeekLifts() {
-  const m = {};
-  for (const s of store.sessions) if (isLift(s)) (m[monday(s.date)] ||= new Set()).add(s.date);
-  return Math.max(0, ...Object.values(m).map((x) => x.size));
-}
-const H = { isActive, isLift, doneSets, volume, daysBetween, prData: () => prData(), bestDayStreak, bestWeekLifts };
-let _game = null;
-const game = () => (_game ||= computeGame(store.sessions, H));
-const badgeList = () => badges(store.sessions, H);
-function draftXp(d) {
-  if (!d) return 0;
-  const sets = (d.exercises || []).reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
-  let xp = sets * XP.set + (sets ? XP.lift : 0) + (d.finisher ? XP.finisher : 0) + (d.shambhavi ? XP.shambhavi : 0);
-  if (d.rest) { const t = Object.values(d.restItems || {}).filter(Boolean).length; if (t || num(d.cardioMin) > 0) xp += XP.easyDay + t * XP.task; }
-  const pr = prData();
-  for (const e of d.exercises || []) {
-    let prev = 0; for (const t of pr.timeline[e.id] || []) if (t.date < d.date) prev = Math.max(prev, t.v);
-    if (prev > 0 && bestOf(e) > prev + 0.01) xp += XP.pr;
-  }
-  return xp;
-}
-
 function blockWeek(date) {
   const start = store.config && store.config.blockStart;
   if (!start || date < start) return 0;
@@ -196,11 +170,18 @@ function render() {
   const v = VIEWS[route.name] || VIEWS.home;
   app().innerHTML = v(...route.args);
   document.body.classList.toggle("notlog", route.name !== "log");
+  const restDay = route.name === "home" && (dayDef(routineFor(today()), planFor(today())) || {}).rest;
+  setMode(restDay ? "snow" : "embers");
+  reveal(app()); countUp(app());
   if (route.name !== "log") stopClock();
   else startClock();
 }
 
 // ---------- HOME ----------
+const SIGIL = `<svg class="sigil" viewBox="0 0 200 200" fill="none" stroke="#ebe3d2" aria-hidden="true"><circle cx="100" cy="100" r="92" stroke-width="1.5"/><circle cx="100" cy="100" r="80" stroke-width=".8" stroke-dasharray="2 6"/><path d="M100 18v150M92 150h16M80 140h40l-6 6H86zM100 24l6 10v96h-12V34z" stroke-width="2"/><circle cx="100" cy="176" r="6" stroke-width="2"/><path d="M30 100h20M150 100h20M100 8v6" stroke-width="1.5"/></svg>`;
+const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
+const daySeed = (d) => { const x = parse(d); return x.getFullYear() * 400 + x.getMonth() * 31 + x.getDate(); };
+
 VIEWS.home = () => {
   const t = today(), r = routineFor(t), key = planFor(t), d = dayDef(r, key);
   const draft = getDraft();
@@ -208,63 +189,56 @@ VIEWS.home = () => {
   const goal = (store.config && store.config.weeklyLiftGoal) || 5;
   const mon = monday(t), wk = liftDaysInWeek(mon);
   const streak = dayStreak();
-  const g = game();
-  const nr = nextRank(g.level);
   const bw = blockWeek(t), every = (r.deload && r.deload.every) || 8;
+  const pr = prData();
+  const recentPRs = store.sessions.filter((s) => daysBetween(s.date, t) <= 30).flatMap((s) => pr.bySession[s.id].map((p) => ({ ...p, date: s.date })));
+  const mine = getLines();
+  const lines = d.rest ? REST_LINES.concat(mine) : (mine.length ? mine.concat(mine, DEFAULT_LINES) : DEFAULT_LINES);
+  const vow = pick(lines, daySeed(t));
+  const art = POSTERS.length ? pick(POSTERS, daySeed(t)) : null;
+  const hr = new Date().getHours();
 
   let h = topbar() + syncBanner();
+  h += `<p class="greet rise">${hr < 12 ? "Morning" : hr < 17 ? "Afternoon" : "Evening"}, ${esc((store.config && store.config.athlete) || "warrior")} · ${nice(t, { weekday: "long", day: "numeric", month: "long" })}</p>`;
 
-  // level panel
-  h += `<section class="lvl"><div class="big"><small>LEVEL</small>${g.level}</div><div class="rank">${esc(g.rank)}</div><div class="next">${nr ? `${esc(nr[1])} at level ${nr[0]}` : "Max rank"} · ${g.total.toLocaleString()} XP total</div></section>
-    <div class="xpbar" role="img" aria-label="${g.into} of ${g.need} XP to level ${g.level + 1}"><i style="width:${(g.into / g.need) * 100}%"></i><span><span>${g.into} / ${g.need} XP</span><span>LVL ${g.level + 1} →</span></span></div>`;
-
-  // mission
-  const offer = xpOnOffer(d);
-  h += `<section class="mission${doneToday ? " done" : ""}"><div class="kicker"><span>Today · ${nice(t, { weekday: "short", day: "numeric", month: "short" })}</span><span>${d.rest ? "Recovery" : `Block wk ${bw || 1}`}</span></div>
-    <h1>${esc(d.name)}${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</h1>`;
+  h += `<section class="mission${d.rest ? " easy" : ""}${doneToday ? " done" : ""}">${art ? `<div class="art"><img src="${art.url}" alt=""></div>` : SIGIL}
+    <div class="kicker"><span>${d.rest ? "Day of rest" : "Today's battle"}</span><span>${bw === every ? "Deload" : bw ? `Week ${bw} of ${every}` : ""}</span></div>
+    <h1 style="font-size:min(clamp(34px, 12.5vw, 100px), ${(100 / (Math.max(...d.name.split(" ").map((w) => w.length)) * 0.86)).toFixed(2)}vw)">${esc(d.name)}${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</h1>
+    <p class="vow">“${esc(vow)}”</p>`;
   if (doneToday) {
-    const xp = (g.per[doneToday.id] || {}).xp || 0;
-    h += `<span class="stamp">CLEARED</span><p class="meta" style="margin:0 0 16px">+${xp} XP banked today. Recover, eat, sleep.</p><a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session</a>`;
+    h += `<span class="stamp">DONE</span><p class="meta">Today is won. Eat. Sleep. Return.</p><a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session</a>`;
   } else {
-    h += `<p class="meta" style="margin:0">${d.rest ? `${d.items.length} easy-day tasks` : `${d.exercises.length} lifts · ${d.exercises.reduce((a, e) => a + e.sets, 0)} sets${d.finisher ? " · finisher" : ""}`}</p>
-      <span class="offer">+${offer} XP on the line</span>
-      <a class="btn go" href="#/log">${draft && draft.date === t ? "Continue →" : "Start →"}</a>`;
+    h += `<p class="meta">${d.rest ? `${d.items.length} tasks · cardio + mobility` : `${d.exercises.length} lifts · ${d.exercises.reduce((a, e) => a + e.sets, 0)} sets${d.finisher ? " · finisher" : ""}`}</p>
+      <a class="btn go" href="#/log">${draft && draft.date === t ? "Return to battle" : d.rest ? "Begin" : "Into battle"}</a>`;
   }
-  if (bw === every && !d.rest) h += `<p class="small" style="margin:14px 0 0;font-weight:700;color:var(--hot)">DELOAD WEEK: ${esc(r.deload.intensity)}.</p>`;
+  if (bw === every && !d.rest) h += `<p class="small" style="margin:12px 0 0;letter-spacing:.1em;text-transform:uppercase">Deload: ${esc(r.deload.intensity)}</p>`;
   h += `</section>`;
 
-  // stat strip, no dead zeros
-  h += `<div class="strip">
-    <a href="#/history">${streak ? `<b class="fire">${streak}</b><span>🔥 day streak</span>` : `<em>Light it</em><span>🔥 streak starts today</span>`}</a>
-    <a href="#/history"><b class="ac">${wk}<span style="display:inline;font-size:.45em;color:var(--mute);letter-spacing:0">/${goal}</span></b><span>lift days this week</span></a>
-    <a href="#/progress">${(() => { const b = badgeList(); const n = b.filter((x) => x.got).length; return `<b>${n}<span style="display:inline;font-size:.45em;color:var(--mute);letter-spacing:0">/${b.length}</span></b><span>badges</span>`; })()}</a>
+  h += `<div class="strip" data-r>
+    <a href="#/history">${streak ? `<b class="fire" data-count="${streak}">${streak}</b><span>Day streak</span>` : `<em>Light the fire</em><span>Streak starts today</span>`}</a>
+    <a href="#/history"><b data-count="${wk}">${wk}</b><span>of ${goal} lift days</span></a>
+    <a href="#/progress">${recentPRs.length ? `<b class="fire" data-count="${recentPRs.length}">${recentPRs.length}</b><span>PRs this month</span>` : `<em>Yours to take</em><span>PRs this month</span>`}</a>
   </div>`;
 
-  // week strip
   const by = sessionsByDate();
-  h += `<section class="sec"><h2>This week</h2><div class="week">`;
+  h += `<section class="sec" data-r><h2>This week</h2><div class="week">`;
   for (let i = 0; i < 7; i++) {
     const ds = addDays(mon, i), k = planFor(ds), dd = dayDef(routineFor(ds), k);
     const ss = (by[ds] || []).filter(isActive);
     const cls = ss.length ? "done" : ds < t && ds >= ((store.routineIndex.versions[0] || {}).from || "") ? "miss" : "";
     const href = ss.length ? `#/session/${esc(ss[0].id)}` : ds === t ? "#/log" : `#/log/${ds}`;
-    h += `<a class="wd ${cls}${ds === t ? " today" : ""}" href="${href}"><span class="d">${WEEK[i]}</span><span class="n">${ss.length ? "✓" : parse(ds).getDate()}</span><span class="t">${dd ? esc(dd.rest ? "Cardio" : dd.name.split(" ")[0]) : ""}</span></a>`;
+    h += `<a class="wd ${cls}${ds === t ? " today" : ""}" href="${href}"><span class="d">${WEEK[i]}</span><span class="n">${ss.length ? "✦" : parse(ds).getDate()}</span><span class="t">${dd ? esc(dd.rest ? "Rest" : dd.name.split(" ")[0]) : ""}</span></a>`;
   }
   h += `</div></section>`;
 
-  // next unlocks
-  const locked = badgeList().filter((b) => !b.got).map((b) => { const [a, c] = b.prog.split("/").map((x) => parseFloat(x)); return { ...b, pct: c ? a / c : 0 }; }).sort((a, b) => b.pct - a.pct).slice(0, 3);
-  if (locked.length) h += `<section class="card"><h2>Next unlocks</h2>${locked.map((b) => `<div class="unlock"><div class="ic"><span>${esc(b.name[0])}</span></div><div class="grow"><b>${esc(b.name)}</b> <span class="small mute">· ${esc(b.desc)}</span><div class="pg"><i style="width:${Math.round(b.pct * 100)}%"></i></div></div><span class="small mute">${esc(b.prog)}</span></div>`).join("")}</section>`;
+  if (recentPRs.length) h += `<section class="card y" data-r><h2>Fresh records <small>last 30 days</small></h2><ul class="prlist">${recentPRs.slice(-6).reverse().map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg <span class="tiny">+${fmt(p.v - p.prev)}</span></span></li>`).join("")}</ul></section>`;
 
-  const pr = prData();
-  const recentPRs = store.sessions.filter((s) => daysBetween(s.date, t) <= 30).flatMap((s) => pr.bySession[s.id].map((p) => ({ ...p, date: s.date })));
-  if (recentPRs.length) h += `<section class="card sh-p"><h2>Fresh PRs <small>last 30 days</small></h2><ul class="prlist">${recentPRs.slice(-6).reverse().map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg <span class="tiny" style="color:var(--acid)">+${fmt(p.v - p.prev)}</span></span></li>`).join("")}</ul></section>`;
-
-  if (bw) h += `<section class="card"><h2>Training block <small>week ${bw} of ${every}</small></h2><div class="block">${Array.from({ length: every }, (_, i) => `<i class="${i + 1 < bw ? "past" : ""}${i + 1 === bw ? " cur" : ""}${i + 1 === every ? " dl" : ""}">${i + 1 === every ? "DL" : "W" + (i + 1)}</i>`).join("")}</div></section>`;
+  if (bw) h += `<section class="card" data-r><h2>The block <small>${bw === every ? "deload week" : `${every - bw} weeks of war until the deload`}</small></h2><div class="block">${Array.from({ length: every }, (_, i) => `<i class="${i + 1 < bw ? "past" : ""}${i + 1 === bw ? " cur" : ""}${i + 1 === every ? " dl" : ""}">${i + 1 === every ? "DL" : "W" + (i + 1)}</i>`).join("")}</div></section>`;
 
   const last = store.sessions.find(isActive);
-  if (last) h += `<section class="sec"><h2>Last session</h2>${sessRow(last)}</section>`;
-  h += `<p class="foot">Routine ${esc(r.id)} · <a href="#/routine">full plan</a></p>`;
+  if (last) h += `<section class="sec" data-r><h2>Last session</h2>${sessRow(last)}</section>`;
+  else h += `<section class="card" data-r><p class="quote">Every legend has a first day.<br>This is yours.</p></section>`;
+  h += `<div class="orn" data-r>✦</div><p class="foot">Routine ${esc(r.id)} · <a href="#/routine">the full plan</a></p>`;
   return h;
 };
 
@@ -290,7 +264,7 @@ function logHTML() {
   const d = dayDef(r, D.day) || { name: D.title, exercises: [] };
   const pr = prData();
   let h = `<div class="loghead"><div class="row between"><div class="grow"><div class="tiny mute" style="font-weight:700;text-transform:uppercase;letter-spacing:.08em">${D._editing ? "Editing · " : ""}${nice(D.date, { weekday: "short", day: "numeric", month: "short" })} · routine ${esc(D.routine)}</div><h1>${esc(D.title)}</h1></div><span class="clock" id="clock">0:00</span></div>`;
-  h += `<div class="row" style="flex-wrap:nowrap;margin-top:10px"><div class="plates grow" style="margin:0">${D.exercises.map((e, i) => `<i class="${exDone(e) ? "on" : ""}" style="--pc:${PC[i % PC.length]}"></i>`).join("")}</div><span class="xpnow" id="xpnow">+${draftXp(D)} XP</span></div>`;
+  h += `<div class="row" style="flex-wrap:nowrap;margin-top:10px"><div class="plates grow" style="margin:0">${D.exercises.map((e, i) => `<i class="${exDone(e) ? "on" : ""}" style="--pc:${PC[i % PC.length]}"></i>`).join("")}</div></div>`;
   h += `</div>`;
 
   // setup
@@ -387,13 +361,6 @@ function startTimer(sec) {
   clearInterval(tInt); tickTimer(); tInt = setInterval(tickTimer, 250);
 }
 
-function floatXp(el, n) {
-  if (n <= 0) return;
-  const r = el.getBoundingClientRect(), f = document.createElement("div");
-  f.className = "floatxp"; f.textContent = `+${n} XP`;
-  f.style.left = Math.min(window.innerWidth - 120, r.left - 20) + "px"; f.style.top = r.top - 10 + "px";
-  document.body.appendChild(f); setTimeout(() => f.remove(), 950);
-}
 function refreshLog() { const y = window.scrollY; app().innerHTML = logHTML(); window.scrollTo(0, y); startClock(); }
 
 function finalize(d) {
@@ -417,45 +384,34 @@ async function finish() {
   }
   const s = finalize(D);
   const btn = $('[data-act="finish"]'); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
-  const badgesBefore = new Set(badgeList().filter((b) => b.got).map((b) => b.id));
   const res = await saveSession(s);
   invalidate();
-  s._badgesBefore = badgesBefore;
+
   clearDraft(); D = null;
   $("#timer").hidden = true; clearInterval(tInt);
   celebrate(s, res);
 }
 
 function celebrate(s, res) {
-  const g = game(), mine = g.per[s.id] || { xp: 0, parts: [], before: g.total };
-  const before = levelFromXp(mine.before), after = levelFromXp(mine.before + mine.xp);
-  const fresh = badgeList().filter((b) => b.got && !s._badgesBefore.has(b.id));
   const pr = prData().bySession[s.id] || [];
+  const sets = doneSets(s).length, vol = volume(s), streak = dayStreak();
+  const words = pr.length ? ["Unstoppable.", "Record broken."] : s.rest ? ["Restored.", "The blade rests."] : ["It is done.", "Another day conquered."];
   const ov = document.createElement("div");
   ov.className = "overlay";
-  const startPct = after.level > before.level ? 0 : (before.into / before.need) * 100;
-  ov.innerHTML = `<div class="card burst"><p class="tiny" style="font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--mute)">${esc(s.title)} · cleared</p>
-    <p class="xpwin">+${mine.xp}<span style="font-size:.4em"> XP</span></p>
-    ${after.level > before.level ? `<span class="levelup">LEVEL UP → ${after.level}${after.rank !== before.rank ? " · " + esc(after.rank) : ""}</span>` : ""}
-    <div class="xpbar"><i id="cxp" style="width:${startPct}%"></i><span><span>LVL ${after.level} · ${after.into}/${after.need}</span><span>${esc(after.rank)}</span></span></div>
-    <ul class="breakdown">${mine.parts.map(([k, v]) => `<li><span>${esc(k)}</span><span>+${v}</span></li>`).join("")}</ul>
-    ${pr.length ? `<h3 style="margin-top:16px;color:var(--hot)">★ New PR${pr.length > 1 ? "s" : ""}</h3><ul class="prlist">${pr.map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg (+${fmt(p.v - p.prev)})</span></li>`).join("")}</ul>` : ""}
-    ${fresh.length ? `<h3 style="margin-top:16px">Badge unlocked</h3><div class="badges" style="grid-template-columns:repeat(${Math.min(3, fresh.length)},minmax(0,1fr))">${fresh.map((b) => badgeHTML(b, true)).join("")}</div>` : ""}
-    <p class="small" style="margin:14px 0 0;font-weight:700;color:var(--mute)">${res.synced ? "✓ Saved to GitHub." : res.reason === "no-token" ? "Saved on this device. Connect GitHub in Settings to keep it forever." : "Saved on this device. Upload failed (" + esc(res.reason) + "), it will retry."}</p>
-    <div class="stack" style="margin-top:16px"><a class="btn go" href="#/home">Collect</a><a class="btn ghost" style="width:100%" href="#/session/${esc(s.id)}">View session</a></div></div>`;
+  ov.innerHTML = `<div class="shock"></div><div class="inner"><p class="doneword">${words[0]}<small>${words[1]}</small></p>
+    <div class="card"><div class="strip" style="margin-top:0;border-top:0">
+      <a><b class="bignum" data-count="${s.rest ? (s.cardioMin || 0) : sets}">0</b><span>${s.rest ? "cardio min" : "sets"}</span></a>
+      <a><b class="bignum" data-count="${s.rest ? Object.keys(s.restItems || {}).length : (vol / 1000).toFixed(1)}">0</b><span>${s.rest ? "tasks" : "tonnes"}</span></a>
+      <a><b class="bignum fire" data-count="${streak}">0</b><span>day streak</span></a></div>
+    ${pr.length ? `<div class="orn">✦ new records ✦</div><ul class="prlist">${pr.map((p) => `<li><span>${esc(exName(p.id))}</span><span>${fmt(p.v)} kg (+${fmt(p.v - p.prev)})</span></li>`).join("")}</ul>` : ""}
+    <p class="small mute" style="margin:16px 0 0">${res.synced ? "Saved to GitHub." : res.reason === "no-token" ? "Saved on this device. Connect GitHub in Settings to keep it forever." : "Saved on this device. Upload failed (" + esc(res.reason) + "), it will retry."}</p>
+    <div class="stack" style="margin-top:16px"><a class="btn go" href="#/home">Onward</a><a class="btn ghost" style="width:100%" href="#/session/${esc(s.id)}">View session</a></div></div></div>`;
   document.body.appendChild(ov);
-  requestAnimationFrame(() => setTimeout(() => { const i = $("#cxp"); if (i) i.style.width = (after.into / after.need) * 100 + "%"; }, 150));
-  ov.addEventListener("click", (e) => { if (e.target.closest("a")) ov.remove(); });
-  confetti();
+  countUp(ov);
+  frontFx(true);
+  setTimeout(() => { shake(innerWidth / 2, innerHeight * 0.3, true); burst(innerWidth / 2, innerHeight * 0.3, 220); }, 380);
+  ov.addEventListener("click", (e) => { if (e.target.closest("a")) { ov.remove(); frontFx(false); } });
 }
-const badgeHTML = (b, isNew) => `<div class="badge${b.got ? " got" : ""}${isNew ? " new" : ""}"><div class="ic"><span>${b.got ? "★" : esc(b.name[0])}</span></div><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>${b.got ? "" : `<div class="pg"><i style="width:${(() => { const [a, c] = b.prog.split("/").map((x) => parseFloat(x)); return c ? Math.round((a / c) * 100) : 0; })()}%"></i></div><small>${esc(b.prog)}</small>`}</div>`;
-function confetti() {
-  const c = document.createElement("div"); c.className = "confetti";
-  const cols = ["#c8ff00", "#c8ff00", "#ff3b2f", "#f2f2ee"];
-  c.innerHTML = Array.from({ length: 60 }, () => `<i style="left:${Math.random() * 100}%;background:${cols[(Math.random() * cols.length) | 0]};animation-delay:${Math.random() * 0.6}s;animation-duration:${1.4 + Math.random()}s"></i>`).join("");
-  document.body.appendChild(c); setTimeout(() => c.remove(), 3200);
-}
-
 // ---------- HISTORY ----------
 function sessRow(s) {
   const pr = prData().bySession[s.id] || [];
@@ -530,11 +486,7 @@ let exSel = null;
 VIEWS.progress = (ex) => {
   const pr = prData();
   const ids = Object.keys(pr.timeline);
-  const g = game(), bl = badgeList();
   let h = topbar() + `<section class="sec"><h2>Progress</h2>`;
-  h += `<div class="card sh-y"><div class="row between"><h2>Level ${g.level} · ${esc(g.rank)}</h2><span class="small mute">${g.total.toLocaleString()} XP</span></div><div class="xpbar"><i style="width:${(g.into / g.need) * 100}%"></i><span><span>${g.into}/${g.need}</span><span>LVL ${g.level + 1}</span></span></div>
-    <h3 style="margin-top:22px">Trophy case <small class="mute" style="font:600 13px var(--body);text-transform:none">${bl.filter((b) => b.got).length} of ${bl.length}</small></h3><div class="badges">${bl.slice().sort((a, b) => b.got - a.got).map((b) => badgeHTML(b)).join("")}</div>
-    <p class="tiny mute" style="margin:14px 0 0">XP: ${XP.set} per set · ${XP.lift} per lift session · ${XP.pr} per PR · ${XP.easyDay}+ per easy day · streak bonus up to ${XP.streakCap}/day.</p></div>`;
   // weekly volume
   const t = today(), weeks = 12, mon0 = addDays(monday(t), -7 * (weeks - 1));
   const vols = Array.from({ length: weeks }, (_, i) => { const m = addDays(mon0, 7 * i); return { label: nice(m), v: store.sessions.filter((s) => s.date >= m && s.date <= addDays(m, 6)).reduce((a, s) => a + volume(s), 0) / 1000 }; });
@@ -727,6 +679,14 @@ VIEWS.settings = () => {
     <label class="lbl">Branch<input class="field" id="rbranch" value="${esc(repo.branch)}" autocapitalize="off"></label>
     <div class="row"><button class="btn" data-act="savetok">Save & test</button>${tok ? `<button class="btn ghost" data-act="forget">Forget token</button>` : ""}</div></div>
     <p class="tiny mute" style="margin:12px 0 0">The token is stored only in this browser's local storage on this device. Anyone with this unlocked device could use it to edit this one repo.</p></div>`;
+  const lines = getLines();
+  h += `<div class="card y"><h2>Your posters <small>kept on this device only</small></h2>
+    <p style="margin:8px 0 0;font-family:var(--serif);font-size:17px">Add the warriors that fire you up. Pick images from Photos and they become the art behind each day's battle, in blood red and black. They never leave this phone or iPad.</p>
+    <div class="postergrid">${POSTERS.map((p) => `<div><img src="${p.url}" alt=""><button data-act="rmposter" data-id="${esc(p.id)}" aria-label="Remove image">✕</button></div>`).join("")}</div>
+    <label class="btn" style="margin-top:14px;width:100%">+ Add images<input type="file" accept="image/*" multiple data-act="addposter" hidden></label></div>`;
+  h += `<div class="card"><h2>Your lines <small>shown on the poster</small></h2>
+    <ul class="linelist">${lines.map((l, i) => `<li><span>“${esc(l)}”</span><button data-act="rmline" data-i="${i}" aria-label="Remove line">✕</button></li>`).join("") || `<li><span class="mute">No lines yet. Built-in lines are used.</span></li>`}</ul>
+    <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input class="field" id="newline" placeholder="A line that hits hard" autocomplete="off"><button class="btn sm" data-act="addline">Add</button></div></div>`;
   h += `<div class="card sh-c"><h2>Add to Home Screen</h2><p style="margin:8px 0 0">iPhone / iPad: open this site in <b>Safari</b> → Share → <b>Add to Home Screen</b>. It opens full-screen like an app and works offline at the gym. Add your token once inside the home-screen app (it has its own storage).</p></div>`;
   h += `<div class="card"><h2>Data</h2><div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="export">Download all data</button><button class="btn ghost sm" data-act="copyout">Copy unsynced for Claude</button><button class="btn ghost sm" data-act="reload">Reload from GitHub</button></div>
     <p class="tiny mute" style="margin:12px 0 0">Loaded via ${store.loadedVia === "github" ? "GitHub API (live)" : "the published site (may lag ~1 min after a save)"}.</p></div>`;
@@ -746,8 +706,10 @@ document.addEventListener("click", async (e) => {
       if (s.kg === "") s.kg = wi.placeholder;
       if (s.reps === "") s.reps = ri.placeholder;
       startTimer(+b.dataset.rest);
-      const before = draftXp({ ...D, exercises: D.exercises.map((x, i) => (i === +b.dataset.e ? { ...x, sets: x.sets.map((y, j) => (j === +b.dataset.j ? { ...y, done: false } : y)) } : x)) });
-      floatXp(b, draftXp(D) - before);
+      const r = b.getBoundingClientRect();
+      const prev = (() => { let m = 0; for (const t of prData().timeline[ex.id] || []) if (t.date < D.date) m = Math.max(m, t.v); return m; })();
+      const isPR = prev > 0 && e1rm(num(s.kg), num(s.reps)) > prev + 0.01;
+      shake(r.left + r.width / 2, r.top + r.height / 2, isPR || exDone(ex));
     }
     persist(); invalidate(); refreshLog();
   } else if (a === "addset") {
@@ -781,6 +743,9 @@ document.addEventListener("click", async (e) => {
     const txt = "Please add these to my training log:\n```json\n" + JSON.stringify({ sessions: getOutbox(), metrics: getMetricOutbox() }, null, 2) + "\n```";
     try { await navigator.clipboard.writeText(txt); toast("Copied. Paste it to Claude in the Health project."); } catch { toast("Copy failed", true); }
   } else if (a === "reload") { await boot(true); toast("Reloaded"); }
+  else if (a === "rmposter") { POSTERS = await removePoster(b.dataset.id); render(); }
+  else if (a === "addline") { const v = $("#newline").value.trim(); if (!v) return; setLines(getLines().concat(v)); render(); }
+  else if (a === "rmline") { const l = getLines(); l.splice(+b.dataset.i, 1); setLines(l); render(); }
   else if (a === "qlog") {
     const k = $("#qm").value, v = $("#qv").value.trim(), d = $("#qd").value || today();
     if (!v || !isFinite(num(v))) { toast("Enter a number", true); return; }
@@ -798,7 +763,7 @@ document.addEventListener("input", (e) => {
   else if (a === "notes") { D.notes = el.value; persist(); }
   else if (a === "cardio") { D.cardioMin = el.value.trim(); persist(); }
 });
-document.addEventListener("change", (e) => {
+document.addEventListener("change", async (e) => {
   const el = e.target, a = el.dataset && el.dataset.act;
   if (!a) return;
   if (a === "chk" && D) {
@@ -813,6 +778,7 @@ document.addEventListener("change", (e) => {
     if (!el.value) return;
     D.date = el.value; D.id = el.value; D.routine = routineFor(el.value).id; persist(); invalidate(); refreshLog();
   } else if (a === "exsel") { exSel = el.value; render(); }
+  else if (a === "addposter" && el.files.length) { toast("Adding…"); POSTERS = await addPosters([...el.files]); toast(`${el.files.length} image${el.files.length > 1 ? "s" : ""} added`); render(); }
 });
 // Enter on the kg box jumps to reps; on reps, blur (keyboard down)
 document.addEventListener("keydown", (e) => {
@@ -822,11 +788,12 @@ document.addEventListener("keydown", (e) => {
   else if (el.dataset && el.dataset.act === "reps") { e.preventDefault(); el.blur(); }
 });
 
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { document.querySelectorAll(".overlay").forEach((o) => o.remove()); frontFx(false); render(); window.scrollTo(0, 0); });
 window.addEventListener("online", async () => { try { if (await flushOutbox()) { invalidate(); toast("Back online, synced ✓"); render(); } } catch {} });
 
 async function boot(force) {
-  if (!force) app().innerHTML = `<p class="load">Loading the iron…</p>`;
+  if (!force) app().innerHTML = `<p class="load">Forging…</p>`;
+  POSTERS = await listPosters();
   try { await loadAll(); }
   catch (err) { store.error = "Couldn't load data: " + err.message; }
   invalidate();
@@ -837,4 +804,5 @@ async function boot(force) {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+initFx();
 boot();

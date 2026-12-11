@@ -30,4 +30,8 @@ Append one object to `entries` in `data/metrics.json`, keeping `entries` sorted 
 
 ## Design
 
-Neo-brutalism "game mode" (Yash disliked the first rainbow version): black, one acid-green accent (#c8ff00) + hot red for PRs/fire, giant type. Motivation runs on XP, levels, ranks and badges in `js/game.js`, derived from sessions (nothing stored). Also streaks, PRs, progress cues, iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.
+Dark fantasy poster look (Yash's references: grim warrior posters in blood red / black / bone, grain, scratches, roman serif titles). Fonts: Cinzel (titles), Anton (numbers/buttons), Oswald (UI), EB Garamond italic (lines/prose). Heavy motion is wanted ("screaming"): ember/snow particles (`js/fx.js`), slam-in titles, screen shake + flash on each set, finish-screen burst. Yash explicitly does NOT want XP, levels or badges ("that's for kids"). Motivation = streak, weekly lift days, PRs, epic lines.
+
+Poster images and custom lines are added by Yash in Settings and stored only on his device (`js/posters.js`, IndexedDB) — never commit copyrighted character art or quotes to this public repo. Built-in lines in `posters.js` are original.
+
+iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.
