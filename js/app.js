@@ -227,7 +227,7 @@ VIEWS.home = () => {
   const pr = prData();
   const recentPRs = store.sessions.filter((s) => daysBetween(s.date, t) <= 30).flatMap((s) => pr.bySession[s.id].map((p) => ({ ...p, date: s.date })));
   const vow = pick(d.rest ? REST_QUOTES : QUOTES, daySeed(t));
-  const art = { url: pick(WARRIORS, daySeed(t)).src };
+  const art = POSTERS.length ? { url: POSTERS[0].url, own: true } : { url: pick(WARRIORS, daySeed(t)).src };
   const hr = new Date().getHours();
   const startLabel = draft && draft.date === t ? "Continue session" : d.rest ? "Start easy day" : "Start workout";
 
@@ -246,8 +246,8 @@ VIEWS.home = () => {
       ${doneToday ? `<a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session ↗</a>` : `<a class="btn go" href="#/log">${startLabel} ↗</a>`}
     </div>
     <div class="h2art artpanel"><div class="aphead"><span>UNIT 鉄-01</span><span>${d.rest ? "RECOVERY MODE" : "SYSTEM OVERVIEW"}</span><span class="rec">● LIVE</span></div>
-      <div class="apbody"><span class="tate" aria-hidden="true">${d.rest ? "休息もまた修行" : "鉄は熱いうちに打て"}</span>${ORBIT}<div class="disc${d.rest ? " teal" : ""}">${art ? `<img src="${art.url}" alt="">` : ""}</div>${RACK}<span class="scan"></span><span class="hand">${d.rest ? "recover hard." : "no excuses."}</span><span class="stampnum">${PAD(new Date().getDate())}</span></div>
-      <div class="apfoot">${barcode(daySeed(t))}<span>X: ${(daySeed(t) % 9000 / 7).toFixed(2)}<br>Y: -${(daySeed(t) % 7000 / 3).toFixed(2)}</span></div></div>
+      <div class="apbody"><span class="tate" aria-hidden="true">${d.rest ? "休息もまた修行" : "鉄は熱いうちに打て"}</span>${ORBIT}<div class="disc${d.rest ? " teal" : ""}${art.own ? " own" : ""}">${art ? `<img src="${art.url}" alt="">` : ""}</div>${RACK}<span class="scan"></span><span class="hand">${d.rest ? "recover hard." : "no excuses."}</span><span class="stampnum">${PAD(new Date().getDate())}</span></div>
+      <div class="apfoot">${barcode(daySeed(t))}<label class="addart">+ Your art<input type="file" accept="image/*" multiple data-act="addposter" hidden></label><span>X: ${(daySeed(t) % 9000 / 7).toFixed(2)}<br>Y: -${(daySeed(t) % 7000 / 3).toFixed(2)}</span></div></div>
   </section>`;
   const allDays = [...new Set(WEEK.map((k) => (r.days[r.schedule[k]] || {}).name).filter(Boolean))];
   h += `<div class="band"><div class="marq"><span>${allDays.map(esc).join(" ／ ")} ／ 鍛錬 ／ 根性 ／ 継続は力なり ／&nbsp;</span><span aria-hidden="true">${allDays.map(esc).join(" ／ ")} ／ 鍛錬 ／ 根性 ／ 継続は力なり ／&nbsp;</span></div></div>`;
@@ -354,7 +354,7 @@ function telemetry(r, key, t, bw, every) {
 }
 function gallery(t) {
   const start = daySeed(t) % WARRIORS.length, list = WARRIORS.slice(start).concat(WARRIORS.slice(0, start));
-  return `<section class="sec" data-r>${secH(8, "Warriors", "public-domain prints")}<div class="gallery">${list.map((w, i) => `<a class="print${w.tall ? " tall" : ""}" href="${esc(w.url)}" target="_blank" rel="noopener"><img src="${esc(w.src)}" alt="${esc(w.title)}" loading="lazy"><span class="pn2">PRT-${PAD(i + 1)}</span><span class="cap"><b>${esc(w.title)}</b>${esc(w.artist || "")}${w.date ? ` · ${esc(w.date)}` : ""}</span></a>`).join("")}</div><p class="hint">Art: The Met, Open Access (public domain).</p></section>`;
+  return `<section class="sec" data-r>${secH(8, "Warriors", "public-domain prints")}<div class="gallery">${POSTERS.map((p, i) => `<div class="print tall own"><img src="${p.url}" alt=""><span class="pn2">YOURS-${PAD(i + 1)}</span><button class="rm" data-act="rmposter" data-id="${esc(p.id)}" aria-label="Remove image">✕</button></div>`).join("")}<label class="print tall addtile"><input type="file" accept="image/*" multiple data-act="addposter" hidden><b>+</b><span>Add your own art<br><small>stays on this device</small></span></label>${list.map((w, i) => `<a class="print${w.tall ? " tall" : ""}" href="${esc(w.url)}" target="_blank" rel="noopener"><img src="${esc(w.src)}" alt="${esc(w.title)}" loading="lazy"><span class="pn2">PRT-${PAD(i + 1)}</span><span class="cap"><b>${esc(w.title)}</b>${esc(w.artist || "")}${w.date ? ` · ${esc(w.date)}` : ""}</span></a>`).join("")}</div><p class="hint">Art: The Met, Open Access (public domain).</p></section>`;
 }
 function armory(r) {
   const eq = (r.equipment || []).join(" ").toLowerCase();

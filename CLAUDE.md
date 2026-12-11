@@ -46,6 +46,6 @@ Motion is bold but calm (slide-up titles, disc spin-in, marquee). No particles o
 
 Shambhavi Mahamudra was removed from the routine at Yash's request; don't add it back.
 
-Settings page was removed (Yash's request). Art = public-domain prints from The Met Open Access (CC0) in `art/warriors/`, listed in `js/gallery.js` (hero disc + Warriors gallery). Quotes in `js/gallery.js` are public-domain writers/philosophers. Yash asked for copied movie/TV quotes and internet character art; declined because the repo and site are public (copyright). Don't add copyrighted images or movie/TV lines.
+Settings page was removed (Yash's request). Art = public-domain prints from The Met Open Access (CC0) in `art/warriors/`, listed in `js/gallery.js` (hero disc + Warriors gallery). Quotes in `js/gallery.js` are public-domain writers/philosophers. Yash asked for copied movie/TV quotes and internet character art; declined because the repo and site are public (copyright). Don't add copyrighted images or movie/TV lines. Yash's own images (e.g. fan art, TV stills he sent 2026-12-11) are added on-device via "+ Your art" on the hero panel or the gallery's add tile (IndexedDB, `js/posters.js`); the first one he adds is the hero image.
 
 iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.
