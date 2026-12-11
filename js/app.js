@@ -55,7 +55,7 @@ function exName(id) {
 // ---------- stats ----------
 const doneSets = (s) => (s.exercises || []).flatMap((e) => e.sets.filter((x) => x.done));
 const isLift = (s) => !s.rest && doneSets(s).length > 0;
-const isActive = (s) => isLift(s) || (s.rest && (Object.values(s.restItems || {}).some(Boolean) || num(s.cardioMin) > 0)) || s.shambhavi;
+const isActive = (s) => isLift(s) || (s.rest && (Object.values(s.restItems || {}).some(Boolean) || num(s.cardioMin) > 0));
 const volume = (s) => doneSets(s).reduce((a, x) => a + num(x.kg) * num(x.reps), 0);
 const bestOf = (e) => e.sets.filter((x) => x.done).reduce((b, x) => Math.max(b, e1rm(num(x.kg), num(x.reps))), 0);
 
@@ -119,7 +119,7 @@ function newDraft(date, key) {
     rest: !!d.rest, startedAt: new Date().toISOString(),
     warmup: {}, cooldown: {}, restItems: {}, cardioMin: "",
     exercises: (d.exercises || []).map((e) => ({ id: e.id, name: e.name, target: { sets: e.sets, reps: e.reps }, sets: Array.from({ length: e.sets }, () => ({ kg: "", reps: "", done: false })) })),
-    finisher: false, shambhavi: false, energy: null, notes: "",
+    finisher: false, energy: null, notes: "",
   };
 }
 function lastSetsFor(exId, before) {
@@ -145,7 +145,7 @@ function navHTML() {
   return items.map(([k, l]) => `<a href="#/${k}" class="${k === "log" ? "log " : ""}${on === k ? "on" : ""}" ${on === k ? 'aria-current="page"' : ""}>${icon(k)}<span>${l}</span></a>`).join("");
 }
 function topbar(extra = "") {
-  return `<div class="topbar"><a class="logo" href="#/home"><i></i>IRONLOG</a><span class="sp"></span>${extra}<a class="iconbtn" href="#/settings" aria-label="Settings">${icon("gear")}</a></div>`;
+  return `<div class="topbar"><a class="logo" href="#/home">IRONLOG <span>/ 01</span><i class="jp">鉄の記録</i></a><span class="sp"></span>${extra}<a class="pill" href="#/log">Train ↗</a><a class="iconbtn" href="#/settings" aria-label="Settings">${icon("gear")}</a></div>`;
 }
 function syncBanner() {
   const n = getOutbox().length + getMetricOutbox().length;
@@ -172,17 +172,27 @@ function render() {
   document.body.classList.toggle("notlog", route.name !== "log");
   const restDay = route.name === "home" && (dayDef(routineFor(today()), planFor(today())) || {}).rest;
   setMode(restDay ? "snow" : "embers");
+  addJP(app());
   reveal(app()); countUp(app());
   if (route.name !== "log") stopClock();
   else startClock();
+}
+
+// Decorative Japanese captions under headings (aesthetic only).
+const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉" };
+function addJP(root) {
+  root.querySelectorAll(".sechead h2, .sec > h2, .card > h2").forEach((h) => {
+    const t = (h.firstChild && h.firstChild.textContent || "").trim();
+    if (JP[t] && !h.querySelector(".jp")) h.insertAdjacentHTML("beforeend", `<span class="jp" aria-hidden="true">${JP[t]}</span>`);
+  });
 }
 
 // ---------- HOME ----------
 const SIGIL = `<svg class="sigil" viewBox="0 0 200 200" fill="none" stroke="#ebe3d2" aria-hidden="true"><circle cx="100" cy="100" r="92" stroke-width="1.5"/><circle cx="100" cy="100" r="80" stroke-width=".8" stroke-dasharray="2 6"/><path d="M100 18v150M92 150h16M80 140h40l-6 6H86zM100 24l6 10v96h-12V34z" stroke-width="2"/><circle cx="100" cy="176" r="6" stroke-width="2"/><path d="M30 100h20M150 100h20M100 8v6" stroke-width="1.5"/></svg>`;
 const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 const daySeed = (d) => { const x = parse(d); return x.getFullYear() * 400 + x.getMonth() * 31 + x.getDate(); };
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
-const secH = (n, title, sub = "", link = "") => `<div class="sechead"><span class="rn">${ROMAN[n - 1]}</span><h2>${title}</h2>${sub ? `<small>${sub}</small>` : ""}${link}</div>`;
+const secH = (n, title, sub = "", link = "") => `<div class="sechead"><span class="rn">${PAD(n)}</span><h2>${title}</h2>${sub ? `<small>${sub}</small>` : ""}<span class="rule"></span>${link}</div>`;
+const HERO_ART = `<svg viewBox="0 0 200 200" aria-hidden="true" fill="none" stroke="#0e1116" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M70 78c0-20 13-34 30-34s30 14 30 34"/><path d="M83 78c0-11 7-19 17-19s17 8 17 19"/><path d="M58 98c0-14 10-22 24-22h36c14 0 24 8 24 22 0 30-14 58-42 58S58 128 58 98z" fill="#0e1116"/><path d="M82 112h36M82 126h28" stroke="#ff9e6d" stroke-width="6"/><path d="M22 170h156M34 160v20M166 160v20M44 164v12M156 164v12" stroke-width="6"/><path d="M150 40l8-8M162 52l10-2M146 28l2-10" stroke-width="4"/></svg>`;
 
 // What to lift today, from last time's sets and the rep range.
 const SMALL_INC = /\bDB\b|dumbbell|hammer|lateral|rear delt|fly|pullover|step-up|goblet|split squat|single-leg|shrug/i;
@@ -216,16 +226,23 @@ VIEWS.home = () => {
   const startLabel = draft && draft.date === t ? "Continue session" : d.rest ? "Start easy day" : "Start workout";
 
   let h = topbar() + syncBanner();
-  h += `<p class="greet rise">${hr < 12 ? "Morning" : hr < 17 ? "Afternoon" : "Evening"}, ${esc((store.config && store.config.athlete) || "warrior")} · ${nice(t, { weekday: "long", day: "numeric", month: "long" })}</p>`;
-
-  // ---- poster
-  h += `<section class="mission${d.rest ? " easy" : ""}${doneToday ? " done" : ""}">${art ? `<div class="art"><img src="${art.url}" alt=""></div>` : SIGIL}
-    <div class="kicker"><span>${d.rest ? "Rest day" : "Today"}</span><span>${bw === every ? "Deload week" : bw ? `Block week ${bw}/${every}` : ""}</span></div>
-    <h1 style="font-size:min(clamp(34px, 12vw, 92px), ${(100 / (Math.max(...d.name.split(" ").map((w) => w.length)) * 0.86)).toFixed(2)}vw)">${esc(d.name)}${d.sub ? `<small>${esc(d.sub)}</small>` : ""}</h1>
-    <p class="vow">“${esc(vow)}”</p>`;
-  if (doneToday) h += `<span class="stamp">DONE</span><p class="meta">Today is won. Eat, sleep, return.</p><a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session</a>`;
-  else h += `<p class="meta">${d.rest ? `${d.items.length} tasks · ~45 min` : `${d.exercises.length} lifts · ${d.exercises.reduce((a, e) => a + e.sets, 0)} sets · ~60 min`}</p><a class="btn go" href="#/log">${startLabel}</a>`;
-  h += `</section>`;
+  const nLifts = d.rest ? d.items.length : d.exercises.length, nSets = d.rest ? 0 : d.exercises.reduce((a, e) => a + e.sets, 0);
+  const words = d.name.toUpperCase();
+  h += `<section class="hero2${doneToday ? " done" : ""}">
+    <div class="h2top"><span class="lbl">${hr < 12 ? "Morning" : hr < 17 ? "Afternoon" : "Evening"}, ${esc((store.config && store.config.athlete) || "")} / ${nice(t, { weekday: "short", day: "numeric", month: "short" })}</span><span class="lbl">${bw === every ? "Deload week" : bw ? `Block wk ${bw}/${every}` : ""}</span></div>
+    <div class="h2grid"><div class="h2txt">
+      <p class="jpk" aria-hidden="true">${doneToday ? "完了。" : d.rest ? "休め。整えろ。" : "進め。<em>強くなれ。</em>"}</p>
+      <p class="lbl acc">${doneToday ? "Done today ✓" : d.rest ? "Today · rest day" : "Today's workout"}</p>
+      <h1 class="slam" style="font-size:min(132px, ${(108 / Math.max(...words.split(" ").map((w) => w.length))).toFixed(2)}cqw)">${esc(words)}<span class="dot">.</span></h1>
+      ${d.sub ? `<p class="sub">${esc(d.sub)}</p>` : ""}
+      <p class="lede">${esc(vow)}</p>
+      <div class="h2meta"><div><b>${nLifts}</b><span>${d.rest ? "tasks" : "lifts"}</span></div>${d.rest ? "" : `<div><b>${nSets}</b><span>sets</span></div>`}<div><b>~${d.rest ? 45 : 60}</b><span>min</span></div></div>
+      ${doneToday ? `<a class="btn ghost big" href="#/session/${esc(doneToday.id)}">See today's session ↗</a>` : `<a class="btn go" href="#/log">${startLabel} ↗</a>`}
+    </div>
+    <div class="h2art"><span class="tate" aria-hidden="true">${d.rest ? "休息もまた修行" : "鉄は熱いうちに打て"}</span><div class="disc${d.rest ? " teal" : ""}">${art ? `<img src="${art.url}" alt="">` : HERO_ART}</div><span class="hand">${d.rest ? "recover hard." : "no excuses."}</span><span class="stampnum">${PAD(new Date().getDate())}</span></div></div>
+  </section>`;
+  const allDays = [...new Set(WEEK.map((k) => (r.days[r.schedule[k]] || {}).name).filter(Boolean))];
+  h += `<div class="band"><div class="marq"><span>${allDays.map(esc).join(" ／ ")} ／ 鍛錬 ／ 根性 ／ 継続は力なり ／&nbsp;</span><span aria-hidden="true">${allDays.map(esc).join(" ／ ")} ／ 鍛錬 ／ 根性 ／ 継続は力なり ／&nbsp;</span></div></div>`;
   if (bw === every && !d.rest) h += `<div class="banner info">Deload week: use ${esc(r.deload.intensity)} and stop well short of failure.</div>`;
 
   // ---- I. today's plan
@@ -262,7 +279,7 @@ VIEWS.home = () => {
 
   // ---- III. week
   const by = sessionsByDate();
-  h += `<section class="sec" data-r>${secH(3, "This week", "", `<a class="more" href="#/history">History →</a>`)}<div class="week">`;
+  h += `<section class="sec peach" data-r>${secH(3, "This week", "", `<a class="more" href="#/history">History →</a>`)}<div class="week">`;
   for (let i = 0; i < 7; i++) {
     const ds = addDays(mon, i), k = planFor(ds), dd = dayDef(routineFor(ds), k);
     const ss = (by[ds] || []).filter(isActive);
@@ -293,7 +310,7 @@ VIEWS.home = () => {
   // ---- VI. last session
   const last = store.sessions.find(isActive);
   if (last) h += `<section class="sec" data-r>${secH(6, "Last session")}${sessRow(last)}</section>`;
-  h += `<div class="orn" data-r>✦</div><p class="foot">Routine ${esc(r.id)} · <a href="#/routine">see the full plan</a></p>`;
+  h += `<section class="cta" data-r><span class="ctajp" aria-hidden="true">今日</span><p class="lbl">Ready? <span class="jp">準備はいいか</span></p><h2>Let's make<br>today count<span class="dot">.</span></h2>${doneToday ? `<a class="btn ghost" href="#/history">See your history ↗</a>` : `<a class="btn go" href="#/log">${startLabel} ↗</a>`}<p class="foot">Routine ${esc(r.id)} · <a href="#/routine">see the full plan</a></p></section>`;
   return h;
 };
 function bestStreak() {
@@ -372,7 +389,6 @@ function logHTML() {
     h += `<section class="card sh-l"><h2>Cool-down <small>5 min</small></h2><ul class="checks">${cd.map((x, i) => chk("cooldown", "c" + i, x, D.cooldown["c" + i])).join("")}</ul></section>`;
   }
 
-  h += `<section class="card"><h2>After</h2><ul class="checks">${chk("shambhavi", "x", esc(r.common.after), D.shambhavi)}</ul></section>`;
   h += `<section class="card"><h2>How did it feel?</h2><div class="energy">${[1, 2, 3, 4, 5].map((n) => `<button data-act="energy" data-n="${n}" class="${D.energy === n ? "on" : ""}" aria-label="Energy ${n} of 5">${["😵", "😮‍💨", "😐", "💪", "🔥"][n - 1]}</button>`).join("")}</div>
     <textarea class="field" style="margin-top:12px" data-act="notes" placeholder="Notes: sleep, pain, what felt strong…">${esc(D.notes)}</textarea></section>`;
 
@@ -445,7 +461,7 @@ function finalize(d) {
 }
 
 async function finish() {
-  if (!D.rest && !D.exercises.some((e) => e.sets.some((s) => s.done)) && !D.shambhavi) {
+  if (!D.rest && !D.exercises.some((e) => e.sets.some((s) => s.done))) {
     if (!confirm("No sets ticked yet. Save anyway?")) return;
   }
   const s = finalize(D);
@@ -484,7 +500,7 @@ function sessRow(s) {
   const ds = doneSets(s);
   const c = s.rest ? "var(--cyan)" : pr.length ? "var(--yellow)" : "var(--lime)";
   const info = s.rest ? `${s.cardioMin ? s.cardioMin + " min cardio · " : ""}${Object.keys(s.restItems || {}).length} tasks` : `${ds.length} sets · ${fmt(volume(s), 0)} kg${s.durationMin ? " · " + s.durationMin + " min" : ""}`;
-  return `<a class="sess" style="--c:${c}" href="#/session/${esc(s.id)}"><div class="dt"><b>${parse(s.date).getDate()}</b><span>${nice(s.date, { weekday: "short" })}</span></div><div class="grow"><h3>${esc(s.title)}</h3><p>${info}</p><div class="chips"><span class="chip">${esc(s.routine)}</span>${pr.length ? `<span class="chip fill-y">★ ${pr.length} PR${pr.length > 1 ? "s" : ""}</span>` : ""}${s.shambhavi ? `<span class="chip fill-c">Shambhavi</span>` : ""}${s._local ? `<span class="chip fill-o">Not synced</span>` : ""}</div></div></a>`;
+  return `<a class="sess" style="--c:${c}" href="#/session/${esc(s.id)}"><div class="dt"><b>${parse(s.date).getDate()}</b><span>${nice(s.date, { weekday: "short" })}</span></div><div class="grow"><h3>${esc(s.title)}</h3><p>${info}</p><div class="chips"><span class="chip">${esc(s.routine)}</span>${pr.length ? `<span class="chip fill-y">★ ${pr.length} PR${pr.length > 1 ? "s" : ""}</span>` : ""}${s._local ? `<span class="chip fill-o">Not synced</span>` : ""}</div></div></a>`;
 }
 
 VIEWS.history = () => {
@@ -540,7 +556,7 @@ VIEWS.session = (id) => {
     const d = r && r.days[s.day];
     h += `<section class="card">${s.cardioMin ? `<h2>${s.cardioMin} min cardio</h2>` : ""}<ul class="checks">${((d && d.items) || []).map((x, i) => `<li><label><input type="checkbox" disabled${s.restItems && s.restItems[i] ? " checked" : ""}><span>${esc(x)}</span></label></li>`).join("")}</ul></section>`;
   }
-  const extras = [s.finisher && "Finisher ✓", s.shambhavi && "Shambhavi ✓", Object.keys(s.warmup || {}).length && `Warm-up ${Object.keys(s.warmup).length} items`, Object.keys(s.cooldown || {}).length && `Cool-down ${Object.keys(s.cooldown).length} items`].filter(Boolean);
+  const extras = [s.finisher && "Finisher ✓", Object.keys(s.warmup || {}).length && `Warm-up ${Object.keys(s.warmup).length} items`, Object.keys(s.cooldown || {}).length && `Cool-down ${Object.keys(s.cooldown).length} items`].filter(Boolean);
   if (extras.length) h += `<div class="row" style="margin-top:18px">${extras.map((x) => `<span class="chip fill-l">${esc(x)}</span>`).join("")}</div>`;
   if (s.notes) h += `<section class="card sh-p"><h3>Notes</h3><p style="margin:8px 0 0;white-space:pre-wrap">${esc(s.notes)}</p></section>`;
   h += `<div class="row" style="margin-top:24px"><button class="btn ghost sm" data-act="edit" data-id="${esc(s.id)}">Edit</button><button class="btn ghost sm" data-act="del" data-id="${esc(s.id)}">Delete</button><a class="btn sm" href="#/history">All sessions</a></div>`;
@@ -713,7 +729,7 @@ VIEWS.routine = (vid) => {
     <div class="meta">${isCur ? "Since" : "Used"} ${nice(meta.from || r.effectiveFrom, { day: "numeric", month: "short", year: "numeric" })}${meta.to ? " → " + nice(meta.to, { day: "numeric", month: "short", year: "numeric" }) : ""}</div><p style="margin:0;font-weight:600">${esc(r.changes || meta.summary || "")}</p></section>`;
   if (idx.versions.length > 1) h += `<div class="versions">${idx.versions.slice().reverse().map((v) => `<a class="chip ${v.id === r.id ? "fill-y" : ""}" href="#/routine/${esc(v.id)}">${esc(v.id)}${v.id === idx.current ? " · now" : ""}</a>`).join("")}</div>`;
   h += `<section class="sec"><h2>The week</h2><div class="sched">${WEEK.map((k) => { const d = r.days[r.schedule[k]]; return `<div class="${d.rest ? "rest" : ""}${isCur && k === tk ? " now" : ""}"><b>${k.toUpperCase()}</b><span>${esc(d.name)}</span></div>`; }).join("")}</div></section>`;
-  h += `<section class="card sh-c daycard"><h2>Every gym day</h2><p class="k">Warm-up · ~10 min</p><ol>${r.common.warmup.map((x) => `<li>${esc(x)}</li>`).join("")}<li>The day's own warm-up moves</li><li>${esc(r.common.rampUp)}</li></ol><p class="k">Cool-down · 5 min</p><ol>${r.common.cooldown.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p class="k">Then</p><p style="margin:6px 0 0">${esc(r.common.after)}</p></section>`;
+  h += `<section class="card sh-c daycard"><h2>Every gym day</h2><p class="k">Warm-up · ~10 min</p><ol>${r.common.warmup.map((x) => `<li>${esc(x)}</li>`).join("")}<li>The day's own warm-up moves</li><li>${esc(r.common.rampUp)}</li></ol><p class="k">Cool-down · 5 min</p><ol>${r.common.cooldown.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${r.common.after ? `<p class="k">Then</p><p style="margin:6px 0 0">${esc(r.common.after)}</p>` : ""}</section>`;
   h += `<div class="daygrid">`;
   const order = []; for (const k of WEEK) if (!order.includes(r.schedule[k])) order.push(r.schedule[k]);
   order.forEach((key, i) => {
@@ -847,7 +863,7 @@ document.addEventListener("change", async (e) => {
   if (!a) return;
   if (a === "chk" && D) {
     const g = el.dataset.g, k = el.dataset.k;
-    if (g === "finisher" || g === "shambhavi") D[g] = el.checked; else D[g][k] = el.checked;
+    if (g === "finisher") D[g] = el.checked; else D[g][k] = el.checked;
     persist();
     if (g === "warmup") { const s = el.closest("details").querySelector("summary small"); if (s) { const all = el.closest("ul").querySelectorAll("input"); s.textContent = `${[...all].filter((x) => x.checked).length}/${all.length} · ~10 min`; } }
   } else if (a === "day" && D) {

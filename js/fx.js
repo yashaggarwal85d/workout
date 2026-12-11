@@ -27,14 +27,16 @@ function loop() {
   }
   parts = parts.filter((p) => p.life > 0 && p.y > -30 && p.y < H + 30 && p.x > -30 && p.x < W + 30);
 }
-export function initFx() {
+export function initFx() { return; /* particles retired in the studio redesign */
+}
+function _unusedInit() {
   cv = document.getElementById("fx"); if (!cv) return; ctx = cv.getContext("2d");
   size(); addEventListener("resize", size);
   if (!reduce) loop();
   document.addEventListener("visibilitychange", () => { if (document.hidden) cancelAnimationFrame(raf); else if (!reduce) { cancelAnimationFrame(raf); loop(); } });
 }
 export function setMode(m) { if (m !== mode) { mode = m; parts = parts.filter((p) => p.b); } }
-export function burst(x, y, n = 80) { if (reduce || !ctx) return; for (let i = 0; i < n; i++) { const p = spawn(true, x, y); p.b = 1; parts.push(p); } }
+export function burst(x, y, n = 80) { return; for (let i = 0; i < n; i++) { const p = spawn(true, x, y); p.b = 1; parts.push(p); } }
 export function frontFx(on) { if (cv) cv.style.zIndex = on ? 62 : 0; }
 
 let io = null;
@@ -46,7 +48,8 @@ export function reveal(root) {
   els.forEach((e, i) => { e.style.transitionDelay = Math.min(i, 4) * 70 + "ms"; io.observe(e); });
 }
 export function shake(x, y, big) {
-  if (reduce) return;
+  try { navigator.vibrate && navigator.vibrate(big ? [30, 40, 60] : 20); } catch {}
+  return;
   document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
   setTimeout(() => document.body.classList.remove("shake"), 400);
   const f = document.createElement("div"); f.className = "flash"; f.style.setProperty("--x", x + "px"); f.style.setProperty("--y", y + "px");
