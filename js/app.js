@@ -232,6 +232,7 @@ VIEWS.home = () => {
   const startLabel = draft && draft.date === t ? "Continue session" : d.rest ? "Start easy day" : "Start workout";
 
   let h = topbar() + syncBanner();
+  if (!getToken()) h += `<div class="banner"><span>This device isn't connected yet, so logs stay here only.</span><button class="btn sm pink" data-act="pastepair">Paste pairing code</button><a class="btn sm dark" href="#/settings">Set up</a></div>`;
   const nLifts = d.rest ? d.items.length : d.exercises.length, nSets = d.rest ? 0 : d.exercises.reduce((a, e) => a + e.sets, 0);
   const words = d.name.toUpperCase();
   h += `<section class="hero2${doneToday ? " done" : ""}">
@@ -797,11 +798,34 @@ VIEWS.routine = (vid) => {
 };
 
 // ---------- SETTINGS ----------
+// ---- device pairing: move this device's GitHub connection to another device (never stored in the repo)
+const PAIR = "IRONLOG1:";
+const pairCode = () => PAIR + btoa(JSON.stringify({ t: getToken(), ...getRepo() }));
+function readPair(txt) {
+  const m = String(txt || "").match(/IRONLOG1:([A-Za-z0-9+/=_-]+)/) || String(txt || "").match(/#\/pair\/([A-Za-z0-9+/=_%-]+)/);
+  if (!m) return null;
+  try { const o = JSON.parse(atob(decodeURIComponent(m[1]))); return o.t ? o : null; } catch { return null; }
+}
+async function applyPair(o) {
+  setToken(o.t); setRepo({ owner: o.owner, repo: o.repo, branch: o.branch || "main" });
+  try { const name = await testConnection(); toast(`Paired · connected to ${name} ✓`); await loadAll(); invalidate(); try { await flushOutbox(); } catch {} }
+  catch (err) { toast("Pairing code didn't work: " + err.message, true); }
+}
+const pairBox = () => `<div class="card o pairbox"><h2>Connect this device</h2><p class="small" style="margin:8px 0 12px">On a device that's already connected, open Settings → <b>Link another device</b> → Copy pairing code. Then come back here.</p><div class="row"><button class="btn pink" data-act="pastepair">Paste pairing code</button></div><label class="lbl" style="margin-top:12px">…or paste it here<input class="field" id="paircode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="IRONLOG1:…"></label><button class="btn ghost sm" style="margin-top:10px" data-act="usepair">Connect</button></div>`;
+
+VIEWS.pair = (code) => {
+  const o = readPair("IRONLOG1:" + (code || ""));
+  if (o) setTimeout(async () => { await applyPair(o); location.hash = "#/home"; }, 50);
+  return topbar() + `<section class="sec"><h2>Pairing</h2>${o ? `<p class="hint">Connecting this device…</p>` : `<div class="empty"><b>That link didn't work</b>Copy a fresh pairing code from a connected device.</div>`}</section>`;
+};
+
 VIEWS.settings = () => {
   const repo = getRepo(), tok = getToken();
   const n = getOutbox().length + getMetricOutbox().length;
   let h = topbar() + `<section class="sec"><h2>Settings</h2>`;
   h += `<div class="card ${tok ? "l" : "o"}"><h2>${tok ? "Connected to GitHub" : "Not connected"}</h2><p style="margin:8px 0 0;font-weight:600">${tok ? `Sessions you finish are committed to <b>${esc(repo.owner)}/${esc(repo.repo)}</b> straight from this device.` : "Sessions are saved on this device only until you add a GitHub token."}</p>${n ? `<p style="margin:8px 0 0;font-weight:700">${n} item${n > 1 ? "s" : ""} waiting to sync.</p>` : ""}${tok && n ? `<button class="btn dark sm" style="margin-top:12px" data-act="sync">Sync now</button>` : ""}</div>`;
+  if (!tok) h += pairBox();
+  else h += `<div class="card y"><h2>Link another device</h2><p class="small" style="margin:8px 0 12px">Connect your iPad or another phone without making a new token. Copy the code here, then on the other device open IRONLOG and tap <b>Paste pairing code</b>. With the same Apple ID, the copy goes across by itself (Universal Clipboard). Or AirDrop the pair link.</p><div class="row"><button class="btn pink" data-act="copypair">Copy pairing code</button><button class="btn ghost" data-act="sharepair">Share pair link</button></div><p class="tiny mute" style="margin:10px 0 0">The code contains your token: only send it to your own devices.</p></div>`;
   h += `<div class="card"><h2>GitHub token</h2><ol class="small" style="padding-left:20px">
     <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
     <li>Repository access: <b>Only select repositories</b> → <b>${esc(repo.repo)}</b>.</li>
@@ -814,7 +838,7 @@ VIEWS.settings = () => {
     <p class="tiny mute" style="margin:12px 0 0">The token is stored only in this browser's local storage on this device. Anyone with this unlocked device could use it to edit this one repo.</p></div>`;
   const lines = getLines();
   h += `<div class="card y"><h2>Your posters <small>kept on this device only</small></h2>
-    <p style="margin:8px 0 0;font-family:var(--serif);font-size:17px">Add the warriors that fire you up. Pick images from Photos and they become the art behind each day's battle, in blood red and black. They never leave this phone or iPad.</p>
+    <p style="margin:8px 0 0;font-family:var(--serif);font-size:17px">Add the warriors that fire you up. Pick images from Photos and they appear in the orange planet on the home screen. They never leave this phone or iPad.</p>
     <div class="postergrid">${POSTERS.map((p) => `<div><img src="${p.url}" alt=""><button data-act="rmposter" data-id="${esc(p.id)}" aria-label="Remove image">✕</button></div>`).join("")}</div>
     <label class="btn" style="margin-top:14px;width:100%">+ Add images<input type="file" accept="image/*" multiple data-act="addposter" hidden></label></div>`;
   h += `<div class="card"><h2>Your lines <small>shown on the poster</small></h2>
@@ -866,8 +890,19 @@ document.addEventListener("click", async (e) => {
   else if (a === "edit") { const s = store.sessions.find((x) => x.id === b.dataset.id); const d = JSON.parse(JSON.stringify(s)); d._editing = true; d.exercises.forEach((x) => x.sets.forEach((y) => { y.done = true; })); setDraft(d); location.hash = "#/log"; }
   else if (a === "del") { if (!confirm("Delete this session for good?")) return; try { await deleteSession(b.dataset.id); invalidate(); toast("Session deleted"); location.hash = "#/history"; } catch (err) { toast("Delete failed: " + err.message, true); } }
   else if (a === "sync") { b.disabled = true; try { const n = await flushOutbox(); invalidate(); toast(n ? `Synced ${n} item${n > 1 ? "s" : ""} ✓` : "Nothing to sync"); } catch (err) { toast("Sync failed: " + err.message, true); } render(); }
+  else if (a === "copypair") { try { await navigator.clipboard.writeText(pairCode()); toast("Pairing code copied ✓ Now paste it on the other device"); } catch { prompt("Copy this pairing code:", pairCode()); } }
+  else if (a === "sharepair") { const url = location.href.split("#")[0] + "#/pair/" + encodeURIComponent(pairCode().slice(PAIR.length)); try { if (navigator.share) await navigator.share({ title: "IRONLOG pair link", url }); else { await navigator.clipboard.writeText(url); toast("Pair link copied"); } } catch {} }
+  else if (a === "pastepair" || a === "usepair") {
+    let txt = a === "usepair" ? ($("#paircode") || {}).value : "";
+    if (a === "pastepair") { try { txt = await navigator.clipboard.readText(); } catch { txt = ""; } }
+    const o = readPair(txt);
+    if (!o) { toast(a === "pastepair" ? "No pairing code on the clipboard. Copy it on the other device first, or paste it in the box." : "That isn't a pairing code", true); const f = $("#paircode"); if (f) f.focus(); return; }
+    b.disabled = true; await applyPair(o); render();
+  }
   else if (a === "savetok") {
-    const v = $("#tok").value.trim();
+    const raw = $("#tok").value.trim(), po = readPair(raw);
+    if (po) { b.disabled = true; await applyPair(po); render(); return; }
+    const v = raw;
     if (v && !v.startsWith("••")) setToken(v);
     setRepo({ owner: $("#rowner").value.trim(), repo: $("#rrepo").value.trim(), branch: $("#rbranch").value.trim() || "main" });
     b.disabled = true; b.textContent = "Testing…";

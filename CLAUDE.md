@@ -28,6 +28,10 @@ Append one object to `entries` in `data/metrics.json`, keeping `entries` sorted 
 
 `data/sessions/<year>.json` → `{ year, sessions: [...] }`, and `data/sessions/index.json` lists the years. If Yash pastes sessions in chat (from *Copy unsynced for Claude*), merge them by `id`, add the year to the index if new.
 
+## Device pairing
+
+Never commit a GitHub token (repo is public). Each device stores the token in localStorage. To avoid re-creating tokens, Settings → *Link another device* copies a pairing code (`IRONLOG1:` + base64 of token/repo) or shares a `#/pair/<code>` link; new devices tap *Paste pairing code* (home banner or Settings).
+
 ## Design
 
 Dark "studio poster" look (Yash's references, 2026-12-11: a STUDIO/01 agency site and a Japanese tattoo-UI board). Near-black panels, cream ink, orange signal `#ff6a1f`, peach disc + peach "This week" band, teal marquee/done states. Huge condensed Anton headlines, Archivo body, Space Mono labels, Caveat hand notes, numbered section headers (01, 02…). Keep it dark.

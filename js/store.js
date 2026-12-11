@@ -238,6 +238,6 @@ export async function testConnection() {
   const { owner, repo } = getRepo();
   const r = await gh(`/repos/${owner}/${repo}`);
   if (!r) throw new Error(`Can't see ${owner}/${repo} with this token`);
-  if (r.permissions && !r.permissions.push) throw new Error("Token can read but not write. Give it Contents: Read and write.");
+  if (!r.permissions || !r.permissions.push) throw new Error("Token can read but not write. Give it Contents: Read and write.");
   return r.full_name;
 }
