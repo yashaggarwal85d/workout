@@ -4,7 +4,7 @@ import {
 } from "./store.js";
 import { initFx, setMode, burst, frontFx, reveal, shake, countUp } from "./fx.js";
 import { RACK, GEAR, ORBIT, barcode, wave } from "./art.js";
-import { WARRIORS, QUOTES, REST_QUOTES } from "./gallery.js";
+import { WARRIORS, QUOTES, REST_QUOTES, OWN } from "./gallery.js";
 import { listPosters, addPosters, removePoster, getLines, setLines, DEFAULT_LINES, REST_LINES } from "./posters.js";
 let POSTERS = [];
 
@@ -227,7 +227,7 @@ VIEWS.home = () => {
   const pr = prData();
   const recentPRs = store.sessions.filter((s) => daysBetween(s.date, t) <= 30).flatMap((s) => pr.bySession[s.id].map((p) => ({ ...p, date: s.date })));
   const vow = pick(d.rest ? REST_QUOTES : QUOTES, daySeed(t));
-  const art = POSTERS.length ? { url: POSTERS[0].url, own: true } : { url: pick(WARRIORS, daySeed(t)).src };
+  const art = POSTERS.length ? { url: POSTERS[0].url, own: true } : { url: OWN[0].src, own: true };
   const hr = new Date().getHours();
   const startLabel = draft && draft.date === t ? "Continue session" : d.rest ? "Start easy day" : "Start workout";
 
@@ -354,7 +354,7 @@ function telemetry(r, key, t, bw, every) {
 }
 function gallery(t) {
   const start = daySeed(t) % WARRIORS.length, list = WARRIORS.slice(start).concat(WARRIORS.slice(0, start));
-  return `<section class="sec" data-r>${secH(8, "Warriors", "public-domain prints")}<div class="gallery">${POSTERS.map((p, i) => `<div class="print tall own"><img src="${p.url}" alt=""><span class="pn2">YOURS-${PAD(i + 1)}</span><button class="rm" data-act="rmposter" data-id="${esc(p.id)}" aria-label="Remove image">✕</button></div>`).join("")}<label class="print tall addtile"><input type="file" accept="image/*" multiple data-act="addposter" hidden><b>+</b><span>Add your own art<br><small>stays on this device</small></span></label>${list.map((w, i) => `<a class="print${w.tall ? " tall" : ""}" href="${esc(w.url)}" target="_blank" rel="noopener"><img src="${esc(w.src)}" alt="${esc(w.title)}" loading="lazy"><span class="pn2">PRT-${PAD(i + 1)}</span><span class="cap"><b>${esc(w.title)}</b>${esc(w.artist || "")}${w.date ? ` · ${esc(w.date)}` : ""}</span></a>`).join("")}</div><p class="hint">Art: The Met, Open Access (public domain).</p></section>`;
+  return `<section class="sec" data-r>${secH(8, "Warriors", "public-domain prints")}<div class="gallery">${POSTERS.map((p, i) => `<div class="print tall own"><img src="${p.url}" alt=""><span class="pn2">YOURS-${PAD(i + 1)}</span><button class="rm" data-act="rmposter" data-id="${esc(p.id)}" aria-label="Remove image">✕</button></div>`).join("")}${OWN.map((w, i) => `<div class="print own${w.tall ? " tall" : ""}"><img src="${esc(w.src)}" alt="${esc(w.title)}" loading="lazy"><span class="pn2">ICON-${PAD(i + 1)}</span><span class="cap"><b>${esc(w.title)}</b></span></div>`).join("")}<label class="print tall addtile"><input type="file" accept="image/*" multiple data-act="addposter" hidden><b>+</b><span>Add your own art<br><small>stays on this device</small></span></label>${list.map((w, i) => `<a class="print${w.tall ? " tall" : ""}" href="${esc(w.url)}" target="_blank" rel="noopener"><img src="${esc(w.src)}" alt="${esc(w.title)}" loading="lazy"><span class="pn2">PRT-${PAD(i + 1)}</span><span class="cap"><b>${esc(w.title)}</b>${esc(w.artist || "")}${w.date ? ` · ${esc(w.date)}` : ""}</span></a>`).join("")}</div><p class="hint">Art: The Met, Open Access (public domain).</p></section>`;
 }
 function armory(r) {
   const eq = (r.equipment || []).join(" ").toLowerCase();

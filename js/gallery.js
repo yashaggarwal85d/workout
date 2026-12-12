@@ -1,4 +1,4 @@
-// Public-domain art (The Met Open Access, CC0) and public-domain quotes.
+// Yash's own purchased images (featured first), then public-domain art (The Met Open Access, CC0) and public-domain quotes.
 export const WARRIORS = [
  {
   "src": "art/warriors/55743.jpg",
@@ -168,4 +168,9 @@ export const REST_QUOTES = [
   "q": "He who is not every day conquering some fear has not learned the secret of life.",
   "a": "Ralph Waldo Emerson"
  }
+];
+export const OWN = [
+ { "src": "art/own/dexter.jpg", "title": "Dark passenger", "tall": false },
+ { "src": "art/own/sukuna.jpg", "title": "Red glow", "tall": true },
+ { "src": "art/own/geralt.jpg", "title": "By the fire", "tall": true }
 ];
