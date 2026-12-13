@@ -561,14 +561,15 @@ function showDemo(id, fin) {
   let list = [];
   if (fin) list = demosForText(fin).map((k) => DEMOS[k]);
   else { const d0 = DEMOS[id]; list = d0 && d0.combo ? d0.combo.map((k) => DEMOS[k]) : d0 ? [d0] : []; }
-  list = list.filter((x) => x && x.frames);
+  list = list.filter((x) => x && (x.frames || x.text));
   if (!list.length) { toast("No demo for this one yet", true); return; }
-  const card = (x) => `<div class="dm"><div class="dmv">${x.frames.map((f, i) => `<img src="${f}" alt="${esc(x.title)} ${i ? "end" : "start"} position" class="f${i}">`).join("")}<span class="dmtag">● LOOP</span><span class="dmpos"><i>START</i><i>FINISH</i></span></div>
-    <h3>${esc(x.title)}</h3><div class="chips">${x.primary.map((m) => `<span class="chip fill-o">${esc(m)}</span>`).join("")}${x.secondary.slice(0, 3).map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>
-    ${x.note ? `<p class="dmnote">${esc(x.note)}</p>` : ""}<ol class="dmsteps">${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol></div>`;
+  const vsrc = (id) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3`;
+  const card = (x) => `<div class="dm${x.video ? "" : " txt"}">${x.video ? `<div class="dmvid"><iframe src="${vsrc(x.video)}" title="${esc(x.title)} demo" allow="autoplay; encrypted-media; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><span class="dmtag">● LOOP</span></div><p class="tiny mute dmby">Video: ${esc(x.videoBy)} on <a href="https://www.youtube.com/watch?v=${x.video}" target="_blank" rel="noopener">YouTube</a>${x.videoBy === "PureGym" ? " (personal-trainer how-tos)" : ""}</p>` : `<div class="dmtxt"><span class="lbl acc">NO VIDEO · STEP BY STEP</span></div>`}
+    <h3>${esc(x.title)}</h3><div class="chips">${x.primary.map((m) => `<span class="chip fill-o">${esc(m)}</span>`).join("")}${(x.secondary || []).slice(0, 3).map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>
+    ${x.note ? `<p class="dmnote">${esc(x.note)}</p>` : ""}<ol class="dmsteps">${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>${x.text ? `<p class="tiny mute">Steps: ${esc(x.source)}</p>` : ""}</div>`;
   const ov = document.createElement("div");
   ov.className = "demo";
-  ov.innerHTML = `<div class="dminner" role="dialog" aria-modal="true" aria-label="How to do it"><div class="dmhead"><span class="lbl">HOW TO · <span class="jp">型</span></span><button class="dmx" aria-label="Close">✕</button></div>${list.map(card).join("")}<p class="tiny mute dmsrc">Photos + steps: free-exercise-db (public domain), via github.com/yuhonas/free-exercise-db</p></div>`;
+  ov.innerHTML = `<div class="dminner" role="dialog" aria-modal="true" aria-label="How to do it"><div class="dmhead"><span class="lbl">HOW TO · <span class="jp">型</span></span><button class="dmx" aria-label="Close">✕</button></div>${list.map(card).join("")}${list.some((x) => !x.text) ? `<p class="tiny mute dmsrc">Written steps for lifts: free-exercise-db (public domain).</p>` : ""}</div>`;
   document.body.appendChild(ov);
   document.body.classList.add("noscroll");
   const close = () => { ov.remove(); document.body.classList.remove("noscroll"); };

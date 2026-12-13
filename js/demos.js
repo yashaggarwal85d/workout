@@ -844,3 +844,102 @@ export const DEMOS = {
 };
 export const TEXT_DEMOS = [[/farmer/i, "farmer"], [/skipping \(|skipping —|^skipping/i, "rope"], [/jumping jack/i, "jacks"], [/leg raise/i, "legraise"], [/side plank/i, "sideplank"], [/(^|[^e] )plank/i, "plank"], [/dead bug/i, "deadbug"], [/arm circle/i, "armcircle"], [/^push-ups/i, "pushup"], [/cat-cow/i, "catcow"], [/bodyweight squat/i, "bwsquat"], [/walking lunge/i, "lunge"], [/glute bridge/i, "bridge"], [/hip flexor/i, "hipflexor"], [/child's pose/i, "child"]];
 export function demosForText(t) { return [...new Set(TEXT_DEMOS.filter(([re]) => re.test(t || "")).map(([, k]) => k))].filter((k) => DEMOS[k]); }
+
+// Written how-tos for moves without a public-domain demo (no animation; text only).
+// Pelvic floor: NHS "Pelvic floor exercises" + Mayo Clinic "Kegel exercises for men".
+// Belly breathing: Cleveland Clinic "Diaphragmatic breathing". Others: standard coaching cues.
+const T = (title, primary, steps, note, source) => ({ title, primary, secondary: [], steps, note, source: source || "Standard coaching cues", text: true });
+Object.assign(DEMOS, {
+  kegel: T("Kegels (pelvic floor squeeze)", ["pelvic floor"], [
+    "Find the muscle: it's the one you'd use to stop peeing midstream or hold in wind. Only use that test once to find it, not as the exercise.",
+    "Empty your bladder first. Lie on your back with knees bent, or sit. Keep breathing normally.",
+    "Squeeze and lift the muscle up and in. Hold for 5 seconds, then fully relax for 5 seconds.",
+    "Do 10 squeezes. Then do 10 quick squeezes (1 second on, 1 off).",
+    "Keep your bum, thighs and belly relaxed. If they tense up, you're using the wrong muscles.",
+    "Build up to holding 10 seconds. Do 3 sets a day; results show after a few weeks.",
+  ], "Nothing should move on the outside. Breathing stays easy the whole time.", "NHS and Mayo Clinic pelvic floor guidance"),
+  belly: T("Belly breathing", ["diaphragm", "pelvic floor"], [
+    "Lie on your back with knees bent, or sit tall. One hand on your chest, one on your belly.",
+    "Breathe in slowly through your nose for about 4 seconds. Your belly hand rises; your chest hand stays still.",
+    "As you breathe in, let the pelvic floor soften and drop. Don't push.",
+    "Breathe out slowly through pursed lips for about 6 seconds. Belly falls.",
+    "Repeat 5 slow breaths.",
+  ], "Used here to fully relax the pelvic floor after kegels.", "Cleveland Clinic diaphragmatic breathing"),
+  scappu: T("Scapular push-ups", ["upper back", "serratus"], [
+    "Start in a high plank, hands under shoulders, arms straight and locked.",
+    "Keeping your arms straight, let your chest sink so your shoulder blades pinch together.",
+    "Push the floor away so your shoulder blades spread apart and your upper back rounds slightly.",
+    "That's one rep. The movement is small, only a few centimetres. Elbows never bend.",
+  ]),
+  superman: T("Supermans", ["lower back", "glutes"], [
+    "Lie face down, arms straight out in front, legs straight.",
+    "Squeeze your glutes and lift your arms, chest and legs a few centimetres off the floor at the same time.",
+    "Look at the floor, not forward, to keep your neck neutral.",
+    "Hold 2 seconds at the top, lower slowly. Repeat.",
+  ], "Lift only as high as feels comfortable in the lower back."),
+  yt: T("Prone Y-T raises", ["rear delts", "mid back"], [
+    "Lie face down on the floor or an incline bench, arms hanging, thumbs up.",
+    "Y: raise straight arms up and out to a Y shape at about ear height. Squeeze the shoulder blades down and back. Lower slowly.",
+    "T: raise straight arms out to the sides to make a T. Squeeze the shoulder blades together. Lower slowly.",
+    "Do the reps for Y, then for T. No weight or very light plates.",
+  ]),
+  legswing: T("Leg swings", ["hips", "hamstrings"], [
+    "Stand side-on to a wall or rack and hold it for balance.",
+    "Swing the outside leg forward and back like a pendulum, keeping it fairly straight. Let the range grow each swing.",
+    "Then face the wall and swing the leg side to side across your body.",
+    "Keep your torso tall and still; the motion comes from the hip.",
+  ]),
+  pike: T("Pike push-ups", ["shoulders", "triceps"], [
+    "Start in a push-up position, then walk your feet in and lift your hips high so your body makes an upside-down V.",
+    "Hands a little wider than shoulders, head between your arms.",
+    "Bend the elbows and lower the top of your head toward the floor just in front of your hands.",
+    "Press back up to straight arms. Keep the hips high the whole time.",
+  ], "Feet on a bench makes it harder."),
+  birddog: T("Bird dogs", ["core", "lower back", "glutes"], [
+    "Start on hands and knees: hands under shoulders, knees under hips, back flat.",
+    "Brace your belly. Reach one arm forward and the opposite leg straight back until both are level with your body.",
+    "Don't let the hips tip or the back arch. Hold 2 seconds.",
+    "Return slowly and switch sides. That's one rep per side.",
+  ]),
+  ninety: T("90/90 hip switches", ["hips"], [
+    "Sit on the floor, knees bent at 90°, both legs falling to one side: front shin across your body, back shin out to the side.",
+    "Sit tall with hands behind you for support if needed.",
+    "Keeping feet on the floor, rotate both knees over to the other side so the legs swap into the mirror 90/90 position.",
+    "Move slowly and keep the chest up. Switch back and forth for the time.",
+  ]),
+  cardio: T("Steady cardio", ["heart", "lungs"], [
+    "Any steady activity works: brisk walk, incline walk, cycling, easy jog, rower.",
+    "Keep a pace where you can talk in full sentences but couldn't sing. This is zone 2.",
+    "If you can't talk, slow down. If you could sing, speed up.",
+    "30–40 minutes without stopping.",
+  ], "Builds the engine and helps recovery without hurting your lifting.", "Talk test (American Heart Association)"),
+  pigeon: T("Pigeon stretch", ["glutes", "hips"], [
+    "From hands and knees, bring your right knee forward behind your right wrist, shin angled across your body.",
+    "Slide the left leg straight back, top of the foot on the floor.",
+    "Square your hips toward the front. Stay up on your hands, or lower onto forearms for more stretch.",
+    "Breathe slowly and hold 45 s, then switch sides.",
+  ], "Feel it in the outside of the hip and glute, never in the knee. Knee pain: put a pillow under the hip."),
+  deepsquat: T("Deep squat hold", ["hips", "ankles"], [
+    "Feet shoulder-width or a bit wider, toes turned out slightly.",
+    "Sit down as low as you can between your heels, keeping heels on the floor and chest up.",
+    "Push the knees out with your elbows, hands together in front.",
+    "Relax and breathe there for 45 s. Hold a doorframe or rack if you tip back.",
+  ], "Heels lifting? Put a small plate under them."),
+  openbook: T("Open-book rotations", ["upper back", "chest"], [
+    "Lie on your side, knees bent to 90° and stacked, arms straight out in front with palms together.",
+    "Keep the knees glued together. Lift the top arm and rotate it over to the other side, following your hand with your eyes.",
+    "Let the upper back open toward the floor behind you. Breathe out at the end.",
+    "Return slowly. Do all reps, then switch sides.",
+  ]),
+  ramp: T("Ramp-up sets", ["warm-up"], [
+    "Before your first working set, do 2 lighter sets of the first lift.",
+    "Set 1: about 50% of your working weight for 8 easy reps.",
+    "Set 2: about 75% for 3–5 reps.",
+    "Rest a minute, then start the real sets.",
+  ]),
+});
+TEXT_DEMOS.push([/^kegels/i, "kegel"], [/belly breathing/i, "belly"], [/scapular push/i, "scappu"], [/superman/i, "superman"], [/y-t raise/i, "yt"], [/leg swing/i, "legswing"], [/pike push/i, "pike"], [/bird dog/i, "birddog"], [/90\/90/i, "ninety"], [/steady cardio/i, "cardio"], [/pigeon/i, "pigeon"], [/deep squat hold/i, "deepsquat"], [/open-book/i, "openbook"], [/ramp-up set/i, "ramp"]);
+
+// Looping demo videos (YouTube embeds, allowed by YouTube's terms). PureGym's 10–25 s how-to clips; pull-over from ScottHermanFitness.
+export const VIDEOS = {"bench": ["CjHIKDQ4RQo", "PureGym"], "incdb": ["oZVCBM9f8Eo", "PureGym"], "fly": ["Nhvz9EzdJ4U", "PureGym"], "cgbench": ["DzA2xZhDGeo", "PureGym"], "ohext": ["9wxRhONFsRA", "PureGym"], "row": ["FsK19s8eGFs", "PureGym"], "dbrow": ["ZRSGpBUVcNw", "PureGym"], "pullover": ["tpLnfSQJ0gg", "ScottHermanFitness"], "bbcurl": ["N5x5M1x1Gd0", "PureGym"], "hammer": ["B4RznoFvTl4", "PureGym"], "squat": ["rrJIyZGlK8c", "PureGym"], "bss": ["TEXl2b3__S4", "PureGym"], "stepup": ["DxUNi119Qzs", "PureGym"], "goblet": ["zBV3ceGyAxw", "PureGym"], "calf": ["Zep-wKHWkNM", "PureGym"], "ohp": ["-5MmFTKLC-0", "PureGym"], "dbsp": ["TsduLWuhlFM", "PureGym"], "lat": ["z-kOn7flIZg", "PureGym"], "rdf": ["nlkF7_2O_Lw", "PureGym"], "shrug": ["larn3Asl6oM", "PureGym"], "dl": ["GxsLrTzyGUU", "PureGym"], "rdl": ["zU-f6DMCdAI", "PureGym"], "thrust": ["aweBS7K71l8", "PureGym"], "slrdl": ["hk80eAoQshc", "PureGym"], "deadbug": ["9RK9UUgKIQE", "PureGym"], "sideplank": ["Oe9Tp9SvTCE", "PureGym"], "plank": ["q4rDeHYMcIg", "PureGym"], "pushup": ["Env8gAr_QnE", "PureGym"], "farmer": ["8OtwXwrJizk", "PureGym"], "bridge": ["tqp5XQPpTxY", "PureGym"], "lunge": ["mAgbXQdd4LM", "PureGym"], "bwsquat": ["l83R5PblSMA", "PureGym"], "catcow": ["CE_5RWjFA3Q", "PureGym"], "rope": ["yXIy2ueZtmY", "PureGym"], "jacks": ["ttVmvj88Zwc", "PureGym"], "hipflexor": ["iZ1eZBY4fwM", "PureGym"], "pigeon": ["wePPX_zzYKY", "PureGym"], "superman": ["kTMBsUwEGPM", "PureGym"], "pike": ["9NLyrC2joJs", "PureGym"], "legswing": ["difYoBtZi2s", "PureGym"], "ninety": ["f_7qIPxw6nE", "PureGym"], "yt": ["gDHQX1iend4", "PureGym"]};
+for (const [k, [id, by]] of Object.entries(VIDEOS)) if (DEMOS[k]) Object.assign(DEMOS[k], { video: id, videoBy: by });
