@@ -58,6 +58,14 @@ function exName(id) {
 }
 
 // ---------- stats ----------
+const routineStart = () => (store.routineIndex.versions[0] || {}).from || today();
+// A lift day in the past (since the routine started) with no session logged.
+function isMissed(ds, t, by) {
+  if (ds >= t || ds < routineStart()) return false;
+  const dd = dayDef(routineFor(ds), planFor(ds));
+  if (!dd || dd.rest) return false;
+  return !(by[ds] || []).some(isActive);
+}
 const doneSets = (s) => (s.exercises || []).flatMap((e) => e.sets.filter((x) => x.done));
 const isLift = (s) => !s.rest && doneSets(s).length > 0;
 const isActive = (s) => isLift(s) || (s.rest && (Object.values(s.restItems || {}).some(Boolean) || num(s.cardioMin) > 0));
@@ -279,6 +287,8 @@ VIEWS.home = () => {
   const monthN = act.filter((s) => s.date.slice(0, 7) === t.slice(0, 7)).length;
   const durs = act.filter((s) => s.durationMin).slice(0, 10).map((s) => s.durationMin);
   const avgDur = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : 0;
+  const byD = sessionsByDate(), missIn = (a, b) => { let n = 0; for (let d = a; d < t && d <= b; d = addDays(d, 1)) if (isMissed(d, t, byD)) n++; return n; };
+  const missW = missIn(mon, t), missM = missIn(t.slice(0, 8) + "01", t), missAll = missIn(routineStart(), t);
   const bestEver = Object.entries(pr.best).sort((a, b) => b[1].v - a[1].v)[0];
   const tile = (val, label, hint, cls = "", extra = "") => `<div class="tile ${cls}"><b ${/^\d+(\.\d+)?$/.test(String(val)) ? `data-count="${val}"` : ""}>${val}</b><span>${label}</span><em>${hint}</em>${extra}</div>`;
   h += `<section class="sec" data-r>${secH(3, "Your numbers")}<div class="tiles six">
@@ -287,7 +297,7 @@ VIEWS.home = () => {
     ${tile(fmt(volW / 1000, 1), "Tonnes this week", volDelta == null ? "no data for last week" : `${volDelta >= 0 ? "▲" : "▼"} ${Math.abs(volDelta)}% vs last week`)}
     ${tile(recentPRs.length, "PRs · 30 days", bestEver ? `top lift: ${esc(exName(bestEver[0]))}` : "first ones come fast")}
     ${tile(act.length, "Sessions logged", `${monthN} this month`)}
-    ${tile(avgDur || "—", "Avg minutes", avgDur ? "last 10 sessions" : "times itself when you log")}
+    ${tile(missW, "Missed this week", missW ? `${missM} this month · ${missAll} since ${nice(routineStart())}` : missM ? `${missM} this month` : "none missed. keep it that way", missW ? "miss" : "")}
   </div></section>`;
 
   // ---- III. week
@@ -296,9 +306,9 @@ VIEWS.home = () => {
   for (let i = 0; i < 7; i++) {
     const ds = addDays(mon, i), k = planFor(ds), dd = dayDef(routineFor(ds), k);
     const ss = (by[ds] || []).filter(isActive);
-    const cls = ss.length ? "done" : ds < t && ds >= ((store.routineIndex.versions[0] || {}).from || "") ? "miss" : "";
+    const cls = ss.length ? "done" : isMissed(ds, t, by) ? "miss" : "";
     const href = ss.length ? `#/session/${esc(ss[0].id)}` : ds === t ? "#/log" : `#/log/${ds}`;
-    h += `<a class="wd ${cls}${ds === t ? " today" : ""}" href="${href}"><span class="d">${WEEK[i]}</span><span class="n">${ss.length ? "✦" : parse(ds).getDate()}</span><span class="t">${dd ? esc(dd.rest ? "Rest" : dd.name.split(" ")[0]) : ""}</span></a>`;
+    h += `<a class="wd ${cls}${ds === t ? " today" : ""}" href="${href}"><span class="d">${WEEK[i]}</span><span class="n">${ss.length ? "✦" : parse(ds).getDate()}</span><span class="t">${dd ? esc(dd.rest ? "Rest" : dd.name.split(" ")[0]) : ""}</span>${cls === "miss" ? `<span class="mx">Missed</span>` : ""}</a>`;
   }
   h += `</div>`;
   const tmr = addDays(t, 1), td = dayDef(routineFor(tmr), planFor(tmr));
