@@ -1,43 +1,364 @@
 {
   "groups": [
-    { "id": "body", "name": "Body composition" },
-    { "id": "measure", "name": "Measurements" },
-    { "id": "vitals", "name": "Heart & vitals" },
-    { "id": "blood", "name": "Blood work" },
-    { "id": "lifestyle", "name": "Lifestyle" },
-    { "id": "other", "name": "Other" }
+    {
+      "id": "body",
+      "name": "Body composition"
+    },
+    {
+      "id": "measure",
+      "name": "Measurements"
+    },
+    {
+      "id": "vitals",
+      "name": "Heart & vitals"
+    },
+    {
+      "id": "blood",
+      "name": "Blood work"
+    },
+    {
+      "id": "lifestyle",
+      "name": "Lifestyle"
+    },
+    {
+      "id": "other",
+      "name": "Other"
+    }
   ],
   "definitions": {
-    "weight":        { "label": "Bodyweight",        "unit": "kg",     "group": "body",      "better": "context" },
-    "bodyFat":       { "label": "Body fat",          "unit": "%",      "group": "body",      "better": "down" },
-    "muscleMass":    { "label": "Skeletal muscle",   "unit": "kg",     "group": "body",      "better": "up" },
-    "visceralFat":   { "label": "Visceral fat",      "unit": "level",  "group": "body",      "better": "down" },
-    "bmi":           { "label": "BMI",               "unit": "",       "group": "body",      "better": "context" },
-    "bmr":           { "label": "BMR",               "unit": "kcal",   "group": "body",      "better": "up" },
-    "waist":         { "label": "Waist",             "unit": "cm",     "group": "measure",   "better": "down" },
-    "chest":         { "label": "Chest",             "unit": "cm",     "group": "measure",   "better": "up" },
-    "arm":           { "label": "Arm (flexed)",      "unit": "cm",     "group": "measure",   "better": "up" },
-    "thigh":         { "label": "Thigh",             "unit": "cm",     "group": "measure",   "better": "up" },
-    "restingHr":     { "label": "Resting heart rate","unit": "bpm",    "group": "vitals",    "better": "down" },
-    "hrv":           { "label": "HRV",               "unit": "ms",     "group": "vitals",    "better": "up" },
-    "bpSys":         { "label": "BP systolic",       "unit": "mmHg",   "group": "vitals",    "better": "down", "ranges": { "good": [0, 120], "warn": [120, 130] } },
-    "bpDia":         { "label": "BP diastolic",      "unit": "mmHg",   "group": "vitals",    "better": "down", "ranges": { "good": [0, 80] } },
-    "spo2":          { "label": "SpO₂",              "unit": "%",      "group": "vitals",    "better": "up" },
-    "vo2max":        { "label": "VO₂ max",           "unit": "ml/kg/min","group": "vitals",  "better": "up" },
-    "vitD":          { "label": "Vitamin D",         "unit": "ng/mL",  "group": "blood",     "better": "context", "ranges": { "good": [30, 100] } },
-    "b12":           { "label": "Vitamin B12",       "unit": "pg/mL",  "group": "blood",     "better": "context", "ranges": { "good": [200, 900] } },
-    "ldl":           { "label": "LDL cholesterol",   "unit": "mg/dL",  "group": "blood",     "better": "down", "ranges": { "good": [0, 100] } },
-    "hdl":           { "label": "HDL cholesterol",   "unit": "mg/dL",  "group": "blood",     "better": "up", "ranges": { "good": [40, 200] } },
-    "triglycerides": { "label": "Triglycerides",     "unit": "mg/dL",  "group": "blood",     "better": "down", "ranges": { "good": [0, 150] } },
-    "hba1c":         { "label": "HbA1c",             "unit": "%",      "group": "blood",     "better": "down", "ranges": { "good": [0, 5.7] } },
-    "glucoseFasting":{ "label": "Fasting glucose",   "unit": "mg/dL",  "group": "blood",     "better": "context", "ranges": { "good": [70, 100] } },
-    "testosterone":  { "label": "Testosterone (total)","unit": "ng/dL","group": "blood",     "better": "context" },
-    "sleepHours":    { "label": "Sleep (avg)",       "unit": "h",      "group": "lifestyle", "better": "up" },
-    "steps":         { "label": "Steps (avg)",       "unit": "steps",  "group": "lifestyle", "better": "up" }
+    "weight": {
+      "label": "Bodyweight",
+      "unit": "kg",
+      "group": "body",
+      "better": "context"
+    },
+    "bodyFat": {
+      "label": "Body fat",
+      "unit": "%",
+      "group": "body",
+      "better": "down"
+    },
+    "muscleMass": {
+      "label": "Skeletal muscle",
+      "unit": "kg",
+      "group": "body",
+      "better": "up"
+    },
+    "visceralFat": {
+      "label": "Visceral fat",
+      "unit": "%",
+      "group": "body",
+      "better": "down"
+    },
+    "bmi": {
+      "label": "BMI",
+      "unit": "",
+      "group": "body",
+      "better": "context"
+    },
+    "bmr": {
+      "label": "BMR",
+      "unit": "kcal",
+      "group": "body",
+      "better": "up"
+    },
+    "waist": {
+      "label": "Waist",
+      "unit": "cm",
+      "group": "measure",
+      "better": "down"
+    },
+    "chest": {
+      "label": "Chest",
+      "unit": "cm",
+      "group": "measure",
+      "better": "up"
+    },
+    "arm": {
+      "label": "Arm (flexed)",
+      "unit": "cm",
+      "group": "measure",
+      "better": "up"
+    },
+    "thigh": {
+      "label": "Thigh",
+      "unit": "cm",
+      "group": "measure",
+      "better": "up"
+    },
+    "restingHr": {
+      "label": "Resting heart rate",
+      "unit": "bpm",
+      "group": "vitals",
+      "better": "down"
+    },
+    "hrv": {
+      "label": "HRV",
+      "unit": "ms",
+      "group": "vitals",
+      "better": "up"
+    },
+    "bpSys": {
+      "label": "BP systolic",
+      "unit": "mmHg",
+      "group": "vitals",
+      "better": "down",
+      "ranges": {
+        "good": [
+          0,
+          120
+        ],
+        "warn": [
+          120,
+          130
+        ]
+      }
+    },
+    "bpDia": {
+      "label": "BP diastolic",
+      "unit": "mmHg",
+      "group": "vitals",
+      "better": "down",
+      "ranges": {
+        "good": [
+          0,
+          80
+        ]
+      }
+    },
+    "spo2": {
+      "label": "SpO₂",
+      "unit": "%",
+      "group": "vitals",
+      "better": "up"
+    },
+    "vo2max": {
+      "label": "VO₂ max",
+      "unit": "ml/kg/min",
+      "group": "vitals",
+      "better": "up"
+    },
+    "vitD": {
+      "label": "Vitamin D",
+      "unit": "ng/mL",
+      "group": "blood",
+      "better": "context",
+      "ranges": {
+        "good": [
+          30,
+          100
+        ]
+      }
+    },
+    "b12": {
+      "label": "Vitamin B12",
+      "unit": "pg/mL",
+      "group": "blood",
+      "better": "context",
+      "ranges": {
+        "good": [
+          200,
+          900
+        ]
+      }
+    },
+    "ldl": {
+      "label": "LDL cholesterol",
+      "unit": "mg/dL",
+      "group": "blood",
+      "better": "down",
+      "ranges": {
+        "good": [
+          0,
+          100
+        ]
+      }
+    },
+    "hdl": {
+      "label": "HDL cholesterol",
+      "unit": "mg/dL",
+      "group": "blood",
+      "better": "up",
+      "ranges": {
+        "good": [
+          40,
+          200
+        ]
+      }
+    },
+    "triglycerides": {
+      "label": "Triglycerides",
+      "unit": "mg/dL",
+      "group": "blood",
+      "better": "down",
+      "ranges": {
+        "good": [
+          0,
+          150
+        ]
+      }
+    },
+    "hba1c": {
+      "label": "HbA1c",
+      "unit": "%",
+      "group": "blood",
+      "better": "down",
+      "ranges": {
+        "good": [
+          0,
+          5.7
+        ]
+      }
+    },
+    "glucoseFasting": {
+      "label": "Fasting glucose",
+      "unit": "mg/dL",
+      "group": "blood",
+      "better": "context",
+      "ranges": {
+        "good": [
+          70,
+          100
+        ]
+      }
+    },
+    "testosterone": {
+      "label": "Testosterone (total)",
+      "unit": "ng/dL",
+      "group": "blood",
+      "better": "context"
+    },
+    "sleepHours": {
+      "label": "Sleep (avg)",
+      "unit": "h",
+      "group": "lifestyle",
+      "better": "up"
+    },
+    "steps": {
+      "label": "Steps (avg)",
+      "unit": "steps",
+      "group": "lifestyle",
+      "better": "up"
+    },
+    "muscleRate": {
+      "label": "Muscle rate",
+      "unit": "%",
+      "group": "body",
+      "better": "up"
+    },
+    "bodyWater": {
+      "label": "Body water",
+      "unit": "%",
+      "group": "body",
+      "better": "up",
+      "ranges": {
+        "good": [
+          50,
+          65
+        ]
+      }
+    },
+    "boneMass": {
+      "label": "Bone mass",
+      "unit": "kg",
+      "group": "body",
+      "better": "context"
+    },
+    "metabolicAge": {
+      "label": "Metabolic age",
+      "unit": "yrs",
+      "group": "body",
+      "better": "down"
+    },
+    "subcutFat": {
+      "label": "Subcutaneous fat",
+      "unit": "%",
+      "group": "body",
+      "better": "down"
+    },
+    "proteinMass": {
+      "label": "Protein mass",
+      "unit": "kg",
+      "group": "body",
+      "better": "up"
+    },
+    "leanMass": {
+      "label": "Weight without fat",
+      "unit": "kg",
+      "group": "body",
+      "better": "up"
+    },
+    "skeletalMuscle": {
+      "label": "Skeletal muscle",
+      "unit": "kg",
+      "group": "body",
+      "better": "up"
+    },
+    "waterWeight": {
+      "label": "Water weight",
+      "unit": "kg",
+      "group": "body",
+      "better": "context"
+    },
+    "fatMass": {
+      "label": "Fat mass",
+      "unit": "kg",
+      "group": "body",
+      "better": "down"
+    },
+    "idealWeight": {
+      "label": "Ideal body weight",
+      "unit": "kg",
+      "group": "body",
+      "better": "context"
+    },
+    "bodyScore": {
+      "label": "Body score",
+      "unit": "/100",
+      "group": "body",
+      "better": "up"
+    }
   },
   "checkups": [
-    { "key": "dentist", "label": "Dentist", "everyMonths": 12, "last": null },
-    { "key": "bloodTest", "label": "Blood test", "everyMonths": 12, "last": null, "note": "Vitamin D, B12, lipids, blood sugar. Add testosterone if energy or libido drops." }
+    {
+      "key": "dentist",
+      "label": "Dentist",
+      "everyMonths": 12,
+      "last": null
+    },
+    {
+      "key": "bloodTest",
+      "label": "Blood test",
+      "everyMonths": 12,
+      "last": null,
+      "note": "Vitamin D, B12, lipids, blood sugar. Add testosterone if energy or libido drops."
+    }
   ],
-  "entries": []
+  "entries": [
+    {
+      "date": "2026-12-13",
+      "source": "Smart scale (Dr Trust)",
+      "values": {
+        "weight": 79.1,
+        "bmi": 24.4,
+        "bodyFat": 22.4,
+        "muscleRate": 79.01,
+        "bodyWater": 60.05,
+        "boneMass": 3.29,
+        "bmr": 1791,
+        "metabolicAge": 23,
+        "visceralFat": 7.36,
+        "subcutFat": 14.62,
+        "proteinMass": 18.96,
+        "muscleMass": 62.5,
+        "leanMass": 61.38,
+        "skeletalMuscle": 53.73,
+        "idealWeight": 71.3,
+        "waterWeight": 47.5,
+        "fatMass": 17.72,
+        "bodyScore": 82
+      },
+      "notes": "Baseline before starting the routine (first workout 2026-12-14). Scale verdicts: weight OWT, body fat OWT, subcutaneous fat HIGH, bone mass average, BMI optimal, visceral fat normal. Obesity level: Ideal; obesity grade: Standard."
+    }
+  ]
 }
