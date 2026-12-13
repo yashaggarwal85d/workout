@@ -4,6 +4,8 @@ import {
 } from "./store.js";
 import { initFx, setMode, burst, frontFx, reveal, shake, countUp } from "./fx.js";
 import { RACK, GEAR, ORBIT, barcode, wave } from "./art.js";
+import { DEMOS, demosForText } from "./demos.js";
+const howT = (t) => (demosForText(t).length ? `<button class="howbtn mini" data-act="how" data-fin="${esc(t)}" aria-label="How to do it">▶</button>` : "");
 import { WARRIORS, QUOTES, REST_QUOTES, OWN } from "./gallery.js";
 import { listPosters, addPosters, removePoster, getLines, setLines, DEFAULT_LINES, REST_LINES } from "./posters.js";
 let POSTERS = [];
@@ -255,14 +257,14 @@ VIEWS.home = () => {
 
   // ---- I. today's plan
   if (d.rest) {
-    h += `<section class="sec" data-r>${secH(1, "Today's plan", "easy day")}<div class="plan">${d.items.map((x, i) => `<div class="pl"><span class="pn">${i + 1}</span><div class="grow"><b>${esc(x)}</b></div></div>`).join("")}</div></section>`;
+    h += `<section class="sec" data-r>${secH(1, "Today's plan", "easy day")}<div class="plan">${d.items.map((x, i) => `<div class="pl"${demosForText(x).length ? ` data-act="how" data-fin="${esc(x)}"` : ""}><span class="pn">${i + 1}</span><div class="grow"><b>${esc(x)}</b></div>${demosForText(x).length ? `<span class="play" aria-hidden="true">▶</span>` : ""}</div>`).join("")}</div></section>`;
   } else {
     h += `<section class="sec" data-r>${secH(1, "Today's plan", "your targets")}<div class="plan">`;
     d.exercises.forEach((e, i) => {
       const tg = target(e, t);
-      h += `<a class="pl" href="#/log"><span class="pn">${i + 1}</span><div class="grow"><b>${esc(e.name)}</b><span class="sr">${e.sets} × ${e.reps[0] === e.reps[1] ? e.reps[0] : e.reps.join("–")}${e.heavy ? " · heavy" : ""}${e.note ? " · " + esc(e.note) : ""}</span><span class="lt">Last: ${esc(lastStr(tg.last))}</span></div><span class="tg${tg.up ? " up" : ""}">${tg.kg ? `${fmt(tg.kg)}<small>kg</small>` : `<small>pick a<br>weight</small>`}${tg.up ? "<i>▲</i>" : ""}</span></a>`;
+      h += `<a class="pl" href="#/log" data-act="how" data-id="${esc(e.id)}"><span class="pn">${i + 1}</span><div class="grow"><b>${esc(e.name)}</b><span class="sr">${e.sets} × ${e.reps[0] === e.reps[1] ? e.reps[0] : e.reps.join("–")}${e.heavy ? " · heavy" : ""}${e.note ? " · " + esc(e.note) : ""}</span><span class="lt">Last: ${esc(lastStr(tg.last))}</span></div><span class="play" aria-hidden="true">▶</span><span class="tg${tg.up ? " up" : ""}">${tg.kg ? `${fmt(tg.kg)}<small>kg</small>` : `<small>pick a<br>weight</small>`}${tg.up ? "<i>▲</i>" : ""}</span></a>`;
     });
-    h += `</div>${d.finisher ? `<p class="fin">Finisher · ${esc(d.finisher)}</p>` : ""}<p class="hint">Target weight comes from last session: hit the top of the rep range on every set and it goes up.</p></section>`;
+    h += `</div>${d.finisher ? `<p class="fin">Finisher · ${esc(d.finisher)} <button class="howbtn" data-act="how" data-fin="${esc(d.finisher)}">▶ How</button></p>` : ""}<p class="hint">Tap any lift to see how it's done. Target weight comes from last session: hit the top of the rep range on every set and it goes up.</p></section>`;
   }
 
   h += telemetry(r, key, t, bw, every);
@@ -417,7 +419,7 @@ function logHTML() {
       const tg = target({ id: e.id, name: e.name, sets: e.target ? e.target.sets : e.sets.length, reps: [lo, hi] }, D.date);
       const prevBest = (() => { let b = 0; for (const t of pr.timeline[e.id] || []) if (t.date < D.date) b = Math.max(b, t.v); return b; })();
       const rest = def.rest || 90;
-      h += `<article id="ex${i}" class="ex${exDone(e) ? " done" : ""}" style="--pc:${PC[i % PC.length]}"><header><span class="num">${i + 1}</span><div><h3>${esc(e.name)}</h3><p class="tgt">${e.target ? e.target.sets : e.sets.length} × ${lo === hi ? lo : lo + "–" + hi}${def.heavy ? " · heavy" : ""}${def.note ? " · " + esc(def.note) : ""}</p></div></header>`;
+      h += `<article id="ex${i}" class="ex${exDone(e) ? " done" : ""}" style="--pc:${PC[i % PC.length]}"><header><span class="num">${i + 1}</span><div><h3>${esc(e.name)}</h3><button class="howbtn" data-act="how" data-id="${esc(e.id)}">▶ How to do it</button><p class="tgt">${e.target ? e.target.sets : e.sets.length} × ${lo === hi ? lo : lo + "–" + hi}${def.heavy ? " · heavy" : ""}${def.note ? " · " + esc(def.note) : ""}</p></div></header>`;
       h += `<div class="exinfo"><div><span>Last time</span><b>${esc(lastStr(last))}</b></div><div class="${tg.up ? "up" : ""}"><span>Today's target</span><b>${esc(tg.text)}</b></div>${prevBest ? `<div><span>Best e1RM</span><b>${fmt(prevBest)} kg</b></div>` : ""}</div>`;
       h += `<div class="sets"><div class="sh"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>`;
       e.sets.forEach((s, j) => {
@@ -433,7 +435,7 @@ function logHTML() {
       h += `</div><div class="exbtns">${exDone(e) ? "" : `<button class="btn sm" data-act="allsets" data-e="${i}" data-rest="${rest}">✓ All sets as shown</button>`}<button class="btn sm ghost" data-act="addset" data-e="${i}">+ Set</button>${e.sets.length > 1 ? `<button class="btn sm ghost" data-act="rmset" data-e="${i}">− Set</button>` : ""}<button class="btn sm ghost" data-act="timer" data-s="${rest}">Rest ${Math.floor(rest / 60)}:${PAD(rest % 60)}</button></div></article>`;
     });
 
-    if (d.finisher) h += `<section class="card sh-p"><h2>Finisher</h2><ul class="checks">${chk("finisher", "x", d.finisher, D.finisher)}</ul></section>`;
+    if (d.finisher) h += `<section class="card sh-p"><h2>Finisher</h2><button class="howbtn" data-act="how" data-fin="${esc(d.finisher)}">▶ How</button><ul class="checks">${chk("finisher", "x", d.finisher, D.finisher)}</ul></section>`;
     const cd = r.common.cooldown;
     h += `<section class="card sh-l"><h2>Cool-down <small>5 min</small></h2><ul class="checks">${cd.map((x, i) => chk("cooldown", "c" + i, x, D.cooldown["c" + i])).join("")}</ul></section>`;
   }
@@ -446,7 +448,7 @@ function logHTML() {
   h += `<p class="foot">Tap ✓ to log a set. Grey numbers are today's target: leave a box empty to use them. Ticking starts the rest timer.</p>`;
   return h;
 }
-const chk = (grp, k, text, on) => `<li><label><input type="checkbox" data-act="chk" data-g="${grp}" data-k="${k}"${on ? " checked" : ""}><span>${text}</span></label></li>`;
+const chk = (grp, k, text, on) => `<li><label><input type="checkbox" data-act="chk" data-g="${grp}" data-k="${k}"${on ? " checked" : ""}><span>${text}</span></label>${howT(text)}</li>`;
 
 // session clock
 let clockInt = null;
@@ -543,6 +545,26 @@ function celebrate(s, res) {
   setTimeout(() => { shake(innerWidth / 2, innerHeight * 0.3, true); burst(innerWidth / 2, innerHeight * 0.3, 220); }, 380);
   ov.addEventListener("click", (e) => { if (e.target.closest("a")) { ov.remove(); frontFx(false); } });
 }
+// ---------- HOW-TO DEMO ----------
+function showDemo(id, fin) {
+  let list = [];
+  if (fin) list = demosForText(fin).map((k) => DEMOS[k]);
+  else { const d0 = DEMOS[id]; list = d0 && d0.combo ? d0.combo.map((k) => DEMOS[k]) : d0 ? [d0] : []; }
+  list = list.filter((x) => x && x.frames);
+  if (!list.length) { toast("No demo for this one yet", true); return; }
+  const card = (x) => `<div class="dm"><div class="dmv">${x.frames.map((f, i) => `<img src="${f}" alt="${esc(x.title)} ${i ? "end" : "start"} position" class="f${i}">`).join("")}<span class="dmtag">● LOOP</span><span class="dmpos"><i>START</i><i>FINISH</i></span></div>
+    <h3>${esc(x.title)}</h3><div class="chips">${x.primary.map((m) => `<span class="chip fill-o">${esc(m)}</span>`).join("")}${x.secondary.slice(0, 3).map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>
+    ${x.note ? `<p class="dmnote">${esc(x.note)}</p>` : ""}<ol class="dmsteps">${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol></div>`;
+  const ov = document.createElement("div");
+  ov.className = "demo";
+  ov.innerHTML = `<div class="dminner" role="dialog" aria-modal="true" aria-label="How to do it"><div class="dmhead"><span class="lbl">HOW TO · <span class="jp">型</span></span><button class="dmx" aria-label="Close">✕</button></div>${list.map(card).join("")}<p class="tiny mute dmsrc">Photos + steps: free-exercise-db (public domain), via github.com/yuhonas/free-exercise-db</p></div>`;
+  document.body.appendChild(ov);
+  document.body.classList.add("noscroll");
+  const close = () => { ov.remove(); document.body.classList.remove("noscroll"); };
+  ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest(".dmx")) close(); });
+  window.addEventListener("hashchange", close, { once: true });
+}
+
 // ---------- HISTORY ----------
 function sessRow(s) {
   const pr = prData().bySession[s.id] || [];
@@ -778,16 +800,16 @@ VIEWS.routine = (vid) => {
     <div class="meta">${isCur ? "Since" : "Used"} ${nice(meta.from || r.effectiveFrom, { day: "numeric", month: "short", year: "numeric" })}${meta.to ? " → " + nice(meta.to, { day: "numeric", month: "short", year: "numeric" }) : ""}</div><p style="margin:0;font-weight:600">${esc(r.changes || meta.summary || "")}</p></section>`;
   if (idx.versions.length > 1) h += `<div class="versions">${idx.versions.slice().reverse().map((v) => `<a class="chip ${v.id === r.id ? "fill-y" : ""}" href="#/routine/${esc(v.id)}">${esc(v.id)}${v.id === idx.current ? " · now" : ""}</a>`).join("")}</div>`;
   h += `<section class="sec"><h2>The week</h2><div class="sched">${WEEK.map((k) => { const d = r.days[r.schedule[k]]; return `<div class="${d.rest ? "rest" : ""}${isCur && k === tk ? " now" : ""}"><b>${k.toUpperCase()}</b><span>${esc(d.name)}</span></div>`; }).join("")}</div></section>`;
-  h += `<section class="card sh-c daycard"><h2>Every gym day</h2><p class="k">Warm-up · ~10 min</p><ol>${r.common.warmup.map((x) => `<li>${esc(x)}</li>`).join("")}<li>The day's own warm-up moves</li><li>${esc(r.common.rampUp)}</li></ol><p class="k">Cool-down · 5 min</p><ol>${r.common.cooldown.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${r.common.after ? `<p class="k">Then</p><p style="margin:6px 0 0">${esc(r.common.after)}</p>` : ""}</section>`;
+  h += `<section class="card sh-c daycard"><h2>Every gym day</h2><p class="k">Warm-up · ~10 min</p><ol>${r.common.warmup.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}<li>The day's own warm-up moves</li><li>${esc(r.common.rampUp)}</li></ol><p class="k">Cool-down · 5 min</p><ol>${r.common.cooldown.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}</ol>${r.common.after ? `<p class="k">Then</p><p style="margin:6px 0 0">${esc(r.common.after)}</p>` : ""}</section>`;
   h += `<div class="daygrid">`;
   const order = []; for (const k of WEEK) if (!order.includes(r.schedule[k])) order.push(r.schedule[k]);
   order.forEach((key, i) => {
     const d = r.days[key]; const days = WEEK.filter((k) => r.schedule[k] === key).map((k) => k.toUpperCase()).join(" & ");
     h += `<section class="card daycard" style="--c:${PC[i % PC.length]};box-shadow:5px 5px 0 ${PC[i % PC.length]}"><div class="row between"><h2>${esc(d.name)}${d.sub ? ` <small>${esc(d.sub)}</small>` : ""}</h2><span class="chip">${days}</span></div>`;
-    if (d.rest) h += `<ul>${d.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    if (d.rest) h += `<ul>${d.items.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}</ul>`;
     else {
-      h += `<p class="k">Warm-up</p><p style="margin:6px 0 0">${d.warmup.map(esc).join(" · ")}</p><ul class="exl" style="margin-top:8px">${d.exercises.map((e) => `<li><span><b>${esc(e.name)}</b>${e.note ? `<br><span class="small mute">${esc(e.note)}</span>` : ""}</span><span class="sr">${e.sets} × ${e.reps[0] === e.reps[1] ? e.reps[0] : e.reps.join("–")}</span></li>`).join("")}</ul>`;
-      if (d.finisher) h += `<p class="k">Finisher</p><p style="margin:6px 0 0">${esc(d.finisher)}</p>`;
+      h += `<p class="k">Warm-up</p><p style="margin:6px 0 0">${d.warmup.map((x) => `${esc(x)}${howT(x)}`).join(" · ")}</p><ul class="exl" style="margin-top:8px">${d.exercises.map((e) => `<li data-act="how" data-id="${esc(e.id)}"><span><b>▶ ${esc(e.name)}</b>${e.note ? `<br><span class="small mute">${esc(e.note)}</span>` : ""}</span><span class="sr">${e.sets} × ${e.reps[0] === e.reps[1] ? e.reps[0] : e.reps.join("–")}</span></li>`).join("")}</ul>`;
+      if (d.finisher) h += `<p class="k">Finisher</p><p style="margin:6px 0 0">${esc(d.finisher)} <button class="howbtn" data-act="how" data-fin="${esc(d.finisher)}">▶ How</button></p>`;
       if (isCur) h += `<a class="btn sm" style="margin-top:14px" href="#/log/${today()}" data-act="startday" data-day="${key}">Start this workout</a>`;
     }
     h += `</section>`;
@@ -863,6 +885,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-act]");
   if (!b || /^(INPUT|SELECT|TEXTAREA)$/.test(b.tagName)) return;
   const a = b.dataset.act;
+  if (a === "how") { e.preventDefault(); showDemo(b.dataset.id, b.dataset.fin); return; }
   if (a === "tick") {
     const ex = D.exercises[+b.dataset.e], s = ex.sets[+b.dataset.j];
     s.done = !s.done;

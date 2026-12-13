@@ -48,4 +48,6 @@ Shambhavi Mahamudra was removed from the routine at Yash's request; don't add it
 
 Settings page was removed (Yash's request). Art = public-domain prints from The Met Open Access (CC0) in `art/warriors/`, listed in `js/gallery.js` (Warriors gallery). Quotes in `js/gallery.js` are public-domain writers/philosophers. Yash asked for copied movie/TV quotes and internet character art; declined because the repo and site are public (copyright). On 2026-12-12 Yash said he bought three images (Dexter still, Sukuna art, Geralt art) and asked to publish them: they are in `art/own/` + `OWN` in `js/gallery.js`; Dexter is the hero. Extra images can also be added on-device via "+ Your art" on the hero panel or the gallery's add tile (IndexedDB, `js/posters.js`); the first one he adds is the hero image.
 
+How-to demos: `js/demos.js` + `art/demo/` (two-frame loops + steps from free-exercise-db, public domain). `DEMOS` keyed by routine exercise id; `TEXT_DEMOS` regexes match warm-up/finisher/mobility text. When adding a new exercise to the routine, add its demo too (check the photos match the movement).
+
 iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.
