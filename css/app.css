@@ -679,3 +679,20 @@ body.noscroll { overflow: hidden; }
 .rbar .ok { position: absolute; top: 0; bottom: 0; background: #5ed3c855; border-radius: 8px; }
 .rbar i { position: absolute; z-index: 1; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 3px; background: var(--teal); }
 .rbar i.high, .rbar i.low { background: var(--acc); }
+.chart .il { stroke: var(--good); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.chart .ilt { fill: var(--good); }
+.chart .gband { fill: #8fd6a014; }
+.chart .gbt { fill: #8fd6a0aa; }
+.legend .lg-ideal { background: none; border-top: 3px dotted var(--good); height: 0; }
+.legend .lg-good { background: #8fd6a033; height: 10px; width: 14px; border-radius: 2px; }
+.ilc { color: var(--good); font-weight: 600; }
+.ideal { padding: 4px 16px; }
+.irow { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
+.irow:last-child { border-bottom: 0; }
+.irow .it { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.irow .it b { font: 600 16px var(--body); }
+.irow .it em { font-style: normal; color: var(--good); }
+.irow .ig { margin-top: 4px; }
+.togo { font: 400 22px var(--display); color: var(--acc); }
+.ibar { height: 6px; background: var(--line); border-radius: 6px; margin-top: 8px; overflow: hidden; }
+.ibar i { display: block; height: 100%; min-width: 4px; background: var(--good); border-radius: 6px; }

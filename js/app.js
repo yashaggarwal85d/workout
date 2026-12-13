@@ -185,7 +185,7 @@ function render() {
 }
 
 // Decorative Japanese captions under headings (aesthetic only).
-const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Readout": "所見", "Checkup": "健診", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "Customize": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫", "Warriors": "戦士" };
+const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Readout": "所見", "Ideal": "理想", "Checkup": "健診", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "Customize": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫", "Warriors": "戦士" };
 const TAG = { "History": "LOG.ARCHIVE", "Progress": "STRENGTH.CURVE", "Body": "BIO.METRICS", "Settings": "CONFIG", "Customize": "CONFIG", "The week": "SCHEDULE", "Routine history": "VERSIONS" };
 function addJP(root) {
   root.querySelectorAll(".sec > h2").forEach((h, i) => {
@@ -738,8 +738,8 @@ const signed = (n, d = 1) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.ab
 
 function trendChart(sm, unit, opt = {}) {
   const W = 640, H = opt.h || 340, P = { l: 70, r: 16, t: 36, b: 40 };
-  const base = opt.base;
-  const xs = sm.map((p) => p.t), all = sm.flatMap((p) => [p.y, p.a]).concat(base != null ? [base] : []);
+  const base = sm.length > 1 ? opt.base : null, ideal = opt.ideal, good = opt.good;
+  const xs = sm.map((p) => p.t), all = sm.flatMap((p) => [p.y, p.a]).concat(base != null ? [base] : [], ideal != null ? [ideal] : []);
   let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x0 === x1) { x0 -= 3 * 864e5; x1 += 3 * 864e5; }
   let y0 = Math.min(...all), y1 = Math.max(...all); const pd = Math.max((y1 - y0) * 0.18, Math.abs(y1) * 0.004, 0.2); y0 -= pd; y1 += pd;
   const X = (t) => P.l + ((t - x0) / (x1 - x0)) * (W - P.l - P.r), Y = (v) => H - P.b - ((v - y0) / (y1 - y0)) * (H - P.t - P.b);
@@ -748,6 +748,8 @@ function trendChart(sm, unit, opt = {}) {
   for (let i = 0; i <= 3; i++) { const v = y0 + ((y1 - y0) * i) / 3, y = Y(v); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" class="g"/><text x="${P.l - 8}" y="${y + 4}" text-anchor="end" class="ax">${fmt(v, dp)}</text>`; }
   const f = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
   g += `<text x="${P.l}" y="${H - 8}" class="ax">${f(x0)}</text><text x="${W - P.r}" y="${H - 8}" text-anchor="end" class="ax">${f(x1)}</text>`;
+  if (good) { const ya = Y(Math.min(good[1], y1)), yb = Y(Math.max(good[0], y0)); if (yb > ya) g += `<rect class="gband" x="${P.l}" width="${W - P.l - P.r}" y="${ya}" height="${yb - ya}"/><text class="ax gbt" x="${W - P.r - 4}" y="${yb - 8}" text-anchor="end">HEALTHY ${good[0]}–${good[1]}</text>`; }
+  if (ideal != null) g += `<line class="il" x1="${P.l}" x2="${W - P.r}" y1="${Y(ideal)}" y2="${Y(ideal)}"/><text class="ax ilt" x="${P.l + 4}" y="${Y(ideal) + (Y(ideal) < P.t + 30 ? 22 : -8)}">IDEAL ${fmt(ideal, 1)}</text>`;
   if (base != null) g += `<line class="bl" x1="${P.l}" x2="${W - P.r}" y1="${Y(base)}" y2="${Y(base)}"/><text class="ax blt" x="${P.l + 4}" y="${Y(base) - 6}">START ${fmt(base, 1)}</text>`;
   g += sm.map((p) => `<circle class="raw" r="${sm.length > 60 ? 2.5 : 4}" cx="${X(p.t).toFixed(1)}" cy="${Y(p.y).toFixed(1)}"/>`).join("");
   if (sm.length > 1) g += `<path class="ln" d="${sm.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.a).toFixed(1)}`).join("")}"/>`;
@@ -755,7 +757,7 @@ function trendChart(sm, unit, opt = {}) {
   g += `<circle class="pt pr" r="6" cx="${X(L.t).toFixed(1)}" cy="${Y(L.a).toFixed(1)}"/>`;
   g += `<text class="lv" text-anchor="end" x="${W - P.r}" y="${Math.max(18, Math.min(Y(L.a) - 14, H - P.b - 8))}">${fmt(L.a, 1)} ${esc(unit)}</text>`;
   return `<svg class="chart big tchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trend, 7-day average ${fmt(L.a, 1)} ${esc(unit)}">${g}</svg>
-    <div class="legend"><span><i class="lg-raw"></i>Daily reading</span><span><i class="lg-avg"></i>7-day average</span>${base != null ? `<span><i class="lg-base"></i>Start</span>` : ""}</div>`;
+    <div class="legend"><span><i class="lg-raw"></i>Daily reading</span><span><i class="lg-avg"></i>7-day average</span>${base != null ? `<span><i class="lg-base"></i>Start</span>` : ""}${ideal != null ? `<span><i class="lg-ideal"></i>Ideal</span>` : ""}${good ? `<span><i class="lg-good"></i>Healthy range</span>` : ""}</div>`;
 }
 
 // Change since start for two series on one axis (fat vs lean mass).
@@ -777,12 +779,33 @@ function deltaChart(a, b, ba, bb) {
     <div class="legend"><span><i class="lg-fat"></i>Fat mass <b>${signed(la.v)} kg</b></span><span><i class="lg-lean"></i>Lean mass <b>${signed(lb.v)} kg</b></span></div>`;
 }
 
+const tOpt = (k, S) => { const d = metricDef(k); return { base: S.base.y, ideal: d.ideal, good: d.ranges && d.ranges.good }; };
+// Gap from where you are to the ideal for each metric that has one.
+function idealRows(S) {
+  const rows = [];
+  for (const k of ["weight", "bodyFat", "fatMass", "bmi", "visceralFat", "bodyWater", "metabolicAge"]) {
+    const st = S[k] || BS.stats(store.metrics.entries, k, num); if (!st) continue;
+    const d = metricDef(k), cur = st.days >= 3 ? st.trend : st.last.y, g = d.ranges && d.ranges.good;
+    let goal = d.ideal, tgt = goal != null ? `${fmt(goal, 1)}` : g ? `${g[0]}–${g[1]}` : null; if (!tgt) continue;
+    let gap = goal != null ? goal - cur : cur < g[0] ? g[0] - cur : cur > g[1] ? g[1] - cur : 0;
+    const done = goal != null ? (d.better === "up" ? cur >= goal : k === "metabolicAge" ? cur <= goal : Math.abs(gap) < (k === "weight" || k === "fatMass" ? 0.5 : 0.3)) : gap === 0;
+    const start = st.base.y, pct = goal != null && start !== goal ? Math.max(0, Math.min(100, ((start - cur) / (start - goal)) * 100)) : done ? 100 : 0;
+    rows.push({ k, d, cur, tgt, gap, done, pct, inRange: g && cur >= g[0] && cur <= g[1] });
+  }
+  return rows;
+}
+function idealCard(S) {
+  const rows = idealRows(S); if (!rows.length) return "";
+  return `<div class="card ideal">${rows.map((r) => `<a class="irow" href="#/metric/${r.k}"><div class="it"><b>${esc(r.d.label)}</b><span class="mono">${fmt(r.cur, 1)} → <em>${r.tgt}</em> ${esc(r.d.unit)}</span></div>
+    <div class="ig">${r.done ? `<span class="chip fill-l">✓ ${r.d.ideal != null && r.k !== "metabolicAge" ? "At ideal" : "In range"}</span>` : `<span class="togo">${signed(r.gap, 1)} ${esc(r.d.unit)} to go</span>${r.inRange ? `<span class="tiny mute"> · already in healthy range</span>` : ""}`}</div>
+    ${r.d.ideal != null && !r.done ? `<div class="ibar"><i style="width:${r.pct}%"></i></div>` : ""}</a>`).join("")}</div>`;
+}
 function trendCard(k, S) {
   const def = metricDef(k), early = S.days < 3, val = early ? S.last.y : S.trend, d = S.change;
   const dp = Math.abs(val) >= 500 ? 0 : 1, cls = deltaClass(def, Math.round(d * 100) / 100);
   return `<a class="metric" href="#/metric/${encodeURIComponent(k)}"><div class="k">${esc(def.label)}</div><div class="v">${fmt(val, dp)}<small>${esc(def.unit)}</small></div>
     <div class="d ${S.days ? cls : "flat"}">${S.days ? `${signed(d, dp ? 1 : 0)} since start` : "Baseline"}</div>
-    <div class="tiny mute">${early ? `Latest · ${nice(S.last.d)}` : `7-day avg${S.pace != null ? ` · ${signed(S.pace, dp ? 2 : 0)}/wk` : ""}`}</div>${spark(S.ser.slice(-30).map((p) => p.a))}</a>`;
+    <div class="tiny mute">${early ? `Latest · ${nice(S.last.d)}` : `7-day avg${S.pace != null ? ` · ${signed(S.pace, dp ? 2 : 0)}/wk` : ""}`}</div>${def.ideal != null ? `<div class="tiny ilc">Ideal ${def.ideal}</div>` : def.ranges && def.ranges.good ? `<div class="tiny mute">Healthy ${def.ranges.good[0]}–${def.ranges.good[1]}</div>` : ""}${spark(S.ser.slice(-30).map((p) => p.a))}</a>`;
 }
 
 VIEWS.body = () => {
@@ -813,6 +836,7 @@ VIEWS.body = () => {
     const ins = BS.insights(E, T, num);
     h += `<section class="sec" data-r>${secH(n++, "Readout", "what the numbers say")}<div class="insights">${ins.map((i) => `<div class="ins ${i.tone}"><b>${esc(i.title)}</b><p>${esc(i.text)}</p></div>`).join("")}</div></section>`;
 
+    h += `<section class="sec" data-r>${secH(n++, "Ideal", "your perfection point")}${idealCard(S)}${S.leanMass && metricDef("bodyFat").ideal ? `<div class="ins info" style="margin-top:12px"><b>The real goal</b><p>Keep your ${fmt(S.leanMass.last.y, 1)} kg of lean mass and get to ${metricDef("bodyFat").ideal}% body fat, and you'd weigh about ${fmt(S.leanMass.last.y / (1 - metricDef("bodyFat").ideal / 100), 1)} kg. So it's about losing fat, not just weight: lift heavy and eat enough protein so the muscle stays.</p></div>` : ""}<p class="small mute" style="margin-top:8px">Bar = how far you've come from day one. Tap a row for its chart and where the target comes from.</p></section>`;
     // 03 trend
     const W = S.weight;
     h += `<section class="sec" data-r>${secH(n++, "Trend", "bodyweight", rangeBar())}`;
@@ -820,13 +844,13 @@ VIEWS.body = () => {
       <div class="tile"><b>${W.days ? signed(W.change) : "0"}</b><span>since ${nice(W.base.d)}</span></div>
       <div class="tile"><b>${W.pace != null ? signed(W.pace, 2) : "—"}</b><span>kg / week</span>${W.pace == null ? `<em>after ~1 week of data</em>` : ""}</div>
       <div class="tile"><b>${C.streak}</b><span>day streak</span><em>${C.last14}/14 days logged</em></div></div>`;
-    h += W.ser.length >= 2 ? `<div class="card">${trendChart(inRange(W.ser), "kg", { base: W.base.y })}</div>` : `<div class="card empty-chart"><b>Chart starts tomorrow</b><span class="mute small">One dot per day, with a 7-day average line that smooths out water and food swings.</span></div>`;
+    h += `<div class="card">${trendChart(inRange(W.ser), "kg", tOpt("weight", W))}${W.ser.length < 2 ? `<p class="small mute" style="margin:8px 0 0">Day one. Each morning adds a dot, and a 7-day average line appears to smooth out water and food swings.</p>` : ""}</div>`;
     h += `</section>`;
 
     // 04 composition
     if (S.fatMass && S.leanMass) {
       h += `<section class="sec" data-r>${secH(n++, "Composition", "fat vs lean, change since start")}`;
-      h += S.fatMass.ser.length >= 2 ? `<div class="card">${deltaChart(inRange(S.fatMass.ser), inRange(S.leanMass.ser), S.fatMass.base.y, S.leanMass.base.y)}</div>` : `<div class="card empty-chart"><b>Fat ${fmt(S.fatMass.last.y, 1)} kg · Lean ${fmt(S.leanMass.last.y, 1)} kg</b><span class="mute small">From tomorrow this chart shows how much of any change is fat and how much is lean mass.</span></div>`;
+      h += S.fatMass.ser.length >= 2 ? `<div class="card">${deltaChart(inRange(S.fatMass.ser), inRange(S.leanMass.ser), S.fatMass.base.y, S.leanMass.base.y)}</div>` : `<div class="card"><h3>Fat mass</h3>${trendChart(S.fatMass.ser, "kg", tOpt("fatMass", S.fatMass))}<p class="small mute" style="margin:8px 0 0">From tomorrow this becomes fat vs lean: how much of any change is fat and how much is muscle and water.</p></div>`;
       h += `</section>`;
     }
 
@@ -894,8 +918,8 @@ VIEWS.metric = (key) => {
     <div class="tile"><b>${early ? "—" : fmt(S.trend, dp)}</b><span>7-day avg</span>${early ? `<em>after 3 days</em>` : ""}</div>
     <div class="tile${S.days && cls === "good" ? " fire" : ""}"><b>${S.days ? signed(S.change, dp) : "0"}</b><span>since ${nice(S.base.d)}</span></div>
     <div class="tile"><b>${S.pace != null ? signed(S.pace, dp) : "—"}</b><span>per week</span>${S.noise != null ? `<em>daily swing ±${fmt(S.noise, dp)}</em>` : ""}</div></div>`;
-  if (S.ser.length >= 2) h += `<div class="card"><div class="chead">${rangeBar()}</div>${trendChart(inRange(S.ser), def.unit, { base: S.base.y })}</div>`;
-  else h += `<div class="card empty-chart"><b>Baseline ${fmt(S.last.y, dp)} ${esc(def.unit)}</b><span class="mute small">The chart and trend appear as daily readings come in.</span></div>`;
+  h += `<div class="card">${S.ser.length >= 2 ? `<div class="chead">${rangeBar()}</div>` : ""}${trendChart(inRange(S.ser), def.unit, tOpt(key, S))}</div>`;
+  if (def.idealNote) h += `<p class="small mute">${def.ideal != null ? `<b class="ilc">Ideal ${def.ideal} ${esc(def.unit)}.</b> ` : ""}${esc(def.idealNote)}</p>`;
   if (def.ranges && def.ranges.good) h += `<p class="small mute">Healthy range: ${def.ranges.good[0]}–${def.ranges.good[1]} ${esc(def.unit)} ${rangeChip(def, S.last.y)}</p>`;
   const wk = BS.weekly(S.ser);
   if (wk.length >= 2) h += `<div class="card"><h3>Weekly averages</h3><table class="t"><tbody>${wk.slice().reverse().slice(0, 12).map((w, i, a) => { const p = a[i + 1]; return `<tr><td>${nice(w.d)} <span class="tiny mute">${w.n}d</span></td><td class="n">${fmt(w.avg, dp)}</td><td class="n mute">${p ? signed(w.avg - p.avg, dp) : ""}</td></tr>`; }).join("")}</tbody></table></div>`;

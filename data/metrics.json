@@ -30,13 +30,29 @@
       "label": "Bodyweight",
       "unit": "kg",
       "group": "body",
-      "better": "context"
+      "better": "context",
+      "ideal": 71.3,
+      "idealNote": "Scale's ideal weight (BMI 22 at your 1.80 m). Healthy band = WHO BMI 18.5–24.9.",
+      "ranges": {
+        "good": [
+          60.0,
+          80.7
+        ]
+      }
     },
     "bodyFat": {
       "label": "Body fat",
       "unit": "%",
       "group": "body",
-      "better": "down"
+      "better": "down",
+      "ideal": 15,
+      "idealNote": "ACE 'fitness' range for men is 14–17%. Healthy band = 8–19% for men 20–39 (Gallagher et al., 2000).",
+      "ranges": {
+        "good": [
+          8,
+          19
+        ]
+      }
     },
     "muscleMass": {
       "label": "Muscle mass",
@@ -48,13 +64,28 @@
       "label": "Visceral fat",
       "unit": "%",
       "group": "body",
-      "better": "down"
+      "better": "down",
+      "idealNote": "Scale's healthy band is 1–9.",
+      "ranges": {
+        "good": [
+          1,
+          9
+        ]
+      }
     },
     "bmi": {
       "label": "BMI",
       "unit": "",
       "group": "body",
-      "better": "context"
+      "better": "context",
+      "ideal": 22,
+      "idealNote": "Middle of the WHO healthy range 18.5–24.9. BMI overrates people with a lot of muscle.",
+      "ranges": {
+        "good": [
+          18.5,
+          24.9
+        ]
+      }
     },
     "bmr": {
       "label": "BMR",
@@ -256,7 +287,8 @@
           50,
           65
         ]
-      }
+      },
+      "idealNote": "Typical healthy range for men is 50–65%."
     },
     "boneMass": {
       "label": "Bone mass",
@@ -268,7 +300,15 @@
       "label": "Metabolic age",
       "unit": "yrs",
       "group": "body",
-      "better": "down"
+      "better": "down",
+      "ideal": 25,
+      "idealNote": "At or below your real age (25).",
+      "ranges": {
+        "good": [
+          0,
+          25
+        ]
+      }
     },
     "subcutFat": {
       "label": "Subcutaneous fat",
@@ -304,7 +344,9 @@
       "label": "Fat mass",
       "unit": "kg",
       "group": "body",
-      "better": "down"
+      "better": "down",
+      "ideal": 10.8,
+      "idealNote": "Fat mass at 15% body fat if you keep your current lean mass (61.4 kg)."
     },
     "idealWeight": {
       "label": "Ideal body weight",

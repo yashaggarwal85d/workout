@@ -55,3 +55,5 @@ iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area ins
 ## Body analytics (2026-12-13)
 
 Yash weighs in daily on a Dr Trust smart scale (baseline 2026-12-13). Body page = weigh-in form (main scale fields + "more"), Readout insights, bodyweight trend (daily dots + 7-day calendar-window average + start line, 2W/1M/3M/All), fat vs lean change chart, key-number cards, weekly averages. Maths and insight wording are in `js/bodystats.js` (one reading per day, last wins; fat/lean mass derived from weight × body fat if missing). Scale screenshots sent in chat go in as one entry with source "Smart scale (Dr Trust)".
+
+Ideal targets ("perfection point", Yash 2026-12-13): `ideal`, `idealNote` and `ranges.good` on metric definitions drive the Ideal section, chart ideal line + healthy band. Height ≈1.80 m (from BMI), male, born mid-2001. Annual lab checkup: `data/labs/index.json` + `data/labs/<date>.json` (Yash chose to publish openly), page `#/checkup`. No dentist reminders.
