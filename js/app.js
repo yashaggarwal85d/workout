@@ -5,6 +5,7 @@ import {
 import { initFx, setMode, burst, frontFx, reveal, shake, countUp } from "./fx.js";
 import { RACK, GEAR, ORBIT, barcode, wave } from "./art.js";
 import { DEMOS, demosForText } from "./demos.js";
+import * as BS from "./bodystats.js";
 const howT = (t) => (demosForText(t).length ? `<button class="howbtn mini" data-act="how" data-fin="${esc(t)}" aria-label="How to do it">▶</button>` : "");
 import { WARRIORS, QUOTES, REST_QUOTES, OWN } from "./gallery.js";
 import { listPosters, addPosters, removePoster, getLines, setLines, DEFAULT_LINES, REST_LINES } from "./posters.js";
@@ -726,27 +727,138 @@ function rangeChip(def, v) {
   return `<span class="chip fill-r">Out of range</span>`;
 }
 
+// ---- body analytics views (daily readings: 7-day trend, pace, composition, insights)
+const BKEYS = ["weight", "bodyFat", "muscleMass", "fatMass", "leanMass", "visceralFat", "bodyWater", "bmr"];
+const WEIGH_MAIN = ["weight", "bodyFat", "muscleMass", "visceralFat", "bodyWater", "bmr"];
+const RANGES = [[14, "2W"], [30, "1M"], [90, "3M"], [0, "All"]];
+const bRange = () => +(localStorage.getItem("gt.bodyRange") ?? 30);
+const inRange = (sm) => { const r = bRange(); if (!r || !sm.length) return sm; const end = sm[sm.length - 1].t; return sm.filter((p) => end - p.t < r * 864e5); };
+const rangeBar = () => `<div class="rseg" role="group" aria-label="Chart range">${RANGES.map(([v, l]) => `<button data-act="brange" data-v="${v}" class="${bRange() === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+const signed = (n, d = 1) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${fmt(Math.abs(n), d)}`;
+
+function trendChart(sm, unit, opt = {}) {
+  const W = 640, H = opt.h || 340, P = { l: 70, r: 16, t: 36, b: 40 };
+  const base = opt.base;
+  const xs = sm.map((p) => p.t), all = sm.flatMap((p) => [p.y, p.a]).concat(base != null ? [base] : []);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x0 === x1) { x0 -= 3 * 864e5; x1 += 3 * 864e5; }
+  let y0 = Math.min(...all), y1 = Math.max(...all); const pd = Math.max((y1 - y0) * 0.18, Math.abs(y1) * 0.004, 0.2); y0 -= pd; y1 += pd;
+  const X = (t) => P.l + ((t - x0) / (x1 - x0)) * (W - P.l - P.r), Y = (v) => H - P.b - ((v - y0) / (y1 - y0)) * (H - P.t - P.b);
+  const dp = Math.abs(y1 - y0) < 4 ? 1 : 0;
+  let g = "";
+  for (let i = 0; i <= 3; i++) { const v = y0 + ((y1 - y0) * i) / 3, y = Y(v); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" class="g"/><text x="${P.l - 8}" y="${y + 4}" text-anchor="end" class="ax">${fmt(v, dp)}</text>`; }
+  const f = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+  g += `<text x="${P.l}" y="${H - 8}" class="ax">${f(x0)}</text><text x="${W - P.r}" y="${H - 8}" text-anchor="end" class="ax">${f(x1)}</text>`;
+  if (base != null) g += `<line class="bl" x1="${P.l}" x2="${W - P.r}" y1="${Y(base)}" y2="${Y(base)}"/><text class="ax blt" x="${P.l + 4}" y="${Y(base) - 6}">START ${fmt(base, 1)}</text>`;
+  g += sm.map((p) => `<circle class="raw" r="${sm.length > 60 ? 2.5 : 4}" cx="${X(p.t).toFixed(1)}" cy="${Y(p.y).toFixed(1)}"/>`).join("");
+  if (sm.length > 1) g += `<path class="ln" d="${sm.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.a).toFixed(1)}`).join("")}"/>`;
+  const L = sm[sm.length - 1];
+  g += `<circle class="pt pr" r="6" cx="${X(L.t).toFixed(1)}" cy="${Y(L.a).toFixed(1)}"/>`;
+  g += `<text class="lv" text-anchor="end" x="${W - P.r}" y="${Math.max(18, Math.min(Y(L.a) - 14, H - P.b - 8))}">${fmt(L.a, 1)} ${esc(unit)}</text>`;
+  return `<svg class="chart big tchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trend, 7-day average ${fmt(L.a, 1)} ${esc(unit)}">${g}</svg>
+    <div class="legend"><span><i class="lg-raw"></i>Daily reading</span><span><i class="lg-avg"></i>7-day average</span>${base != null ? `<span><i class="lg-base"></i>Start</span>` : ""}</div>`;
+}
+
+// Change since start for two series on one axis (fat vs lean mass).
+function deltaChart(a, b, ba, bb) {
+  const W = 640, H = 300, P = { l: 70, r: 16, t: 30, b: 40 };
+  const pa = a.map((p) => ({ t: p.t, v: p.a - ba })), pb = b.map((p) => ({ t: p.t, v: p.a - bb }));
+  const xs = pa.concat(pb).map((p) => p.t), vs = pa.concat(pb).map((p) => p.v).concat([0]);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs); if (x0 === x1) x1 = x0 + 864e5;
+  let y0 = Math.min(...vs), y1 = Math.max(...vs); const pd = Math.max((y1 - y0) * 0.2, 0.3); y0 -= pd; y1 += pd;
+  const X = (t) => P.l + ((t - x0) / (x1 - x0)) * (W - P.l - P.r), Y = (v) => H - P.b - ((v - y0) / (y1 - y0)) * (H - P.t - P.b);
+  let g = `<line class="bl" x1="${P.l}" x2="${W - P.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  for (let i = 0; i <= 3; i++) { const v = y0 + ((y1 - y0) * i) / 3; g += `<text x="${P.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${signed(v, 1)}</text>`; }
+  const line = (pts, cls) => `<path class="${cls}" d="${pts.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("")}"/>`;
+  g += line(pa, "ln ln-fat") + line(pb, "ln ln-lean");
+  const f = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+  g += `<text x="${P.l}" y="${H - 8}" class="ax">${f(x0)}</text><text x="${W - P.r}" y="${H - 8}" text-anchor="end" class="ax">${f(x1)}</text>`;
+  const la = pa[pa.length - 1], lb = pb[pb.length - 1];
+  return `<svg class="chart big" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fat and lean mass change">${g}</svg>
+    <div class="legend"><span><i class="lg-fat"></i>Fat mass <b>${signed(la.v)} kg</b></span><span><i class="lg-lean"></i>Lean mass <b>${signed(lb.v)} kg</b></span></div>`;
+}
+
+function trendCard(k, S) {
+  const def = metricDef(k), early = S.days < 3, val = early ? S.last.y : S.trend, d = S.change;
+  const dp = Math.abs(val) >= 500 ? 0 : 1, cls = deltaClass(def, Math.round(d * 100) / 100);
+  return `<a class="metric" href="#/metric/${encodeURIComponent(k)}"><div class="k">${esc(def.label)}</div><div class="v">${fmt(val, dp)}<small>${esc(def.unit)}</small></div>
+    <div class="d ${S.days ? cls : "flat"}">${S.days ? `${signed(d, dp ? 1 : 0)} since start` : "Baseline"}</div>
+    <div class="tiny mute">${early ? `Latest · ${nice(S.last.d)}` : `7-day avg${S.pace != null ? ` · ${signed(S.pace, dp ? 2 : 0)}/wk` : ""}`}</div>${spark(S.ser.slice(-30).map((p) => p.a))}</a>`;
+}
+
 VIEWS.body = () => {
-  const m = store.metrics;
-  let h = topbar() + syncBanner() + `<section class="sec"><h2>Body <small>${m.entries.length} report${m.entries.length === 1 ? "" : "s"}</small></h2>`;
-  const keys = new Set(m.entries.flatMap((e) => Object.keys(e.values || {})));
-  if (!keys.size) h += `<div class="card sh-c"><h3>Send me your numbers</h3><p style="margin:8px 0 0">Paste any report in the Health project chat: a smart-scale screenshot, blood test, tape measurements, watch stats. Claude adds it to <code>data/metrics.json</code> and it shows up here with trends. You can also log a quick reading below.</p></div>`;
-  const groups = m.groups.concat(m.groups.some((g) => g.id === "other") ? [] : [{ id: "other", name: "Other" }]);
-  let ci = 0;
-  for (const g of groups) {
-    const ks = [...keys].filter((k) => (metricDef(k).group || "other") === g.id);
-    if (!ks.length) continue;
-    h += `<h3 style="margin-top:26px">${esc(g.name)}</h3><div class="mgrid">`;
-    for (const k of ks) {
-      const def = metricDef(k), ser = metricSeries(k), L = ser[ser.length - 1], P = ser[ser.length - 2];
-      const d = P ? L.y - P.y : 0, col = PC[ci++ % PC.length];
-      h += `<a class="metric" href="#/metric/${encodeURIComponent(k)}" style="--c:${col}"><div class="k">${esc(def.label)}</div><div class="v">${esc(L.raw)}<small>${esc(def.unit)}</small></div>
-        <div class="d ${deltaClass(def, d)}">${P ? `${d > 0 ? "▲" : d < 0 ? "▼" : "■"} ${fmt(Math.abs(d), 2)} since ${nice(P.d)}` : nice(L.d)}</div>${rangeChip(def, L.y)}${spark(ser.map((s) => s.y), col)}</a>`;
+  const m = store.metrics, E = m.entries, T = today();
+  const keys = new Set(E.flatMap((e) => Object.keys(e.values || {})));
+  const S = Object.fromEntries(BKEYS.map((k) => [k, BS.stats(E, k, num)]).filter(([, s]) => s));
+  const C = BS.consistency(E, T);
+  let n = 1;
+  let h = topbar() + syncBanner() + `<section class="sec"><h2>Body <small>${C.total} day${C.total === 1 ? "" : "s"} logged</small></h2>`;
+
+  // 01 weigh-in
+  const todays = E.filter((e) => e.date === T && e.values && e.values.weight != null).pop();
+  const lastOf = (k) => { const s = BS.daily(E, k, num); return s.length ? s[s.length - 1].y : ""; };
+  const field = (k) => { const d = metricDef(k); return `<label class="lbl">${esc(d.label)}${d.unit ? ` <span class="u">${esc(d.unit)}</span>` : ""}<input class="field" data-wk="${k}" inputmode="decimal" placeholder="${esc(lastOf(k))}"></label>`; };
+  const more = Object.keys(m.definitions).filter((k) => (m.definitions[k].group === "body") && !WEIGH_MAIN.includes(k));
+  h += `<section class="sec" data-r>${secH(n++, "Weigh-in", todays ? "Done today" : nice(T, { weekday: "long", day: "numeric", month: "short" }))}`;
+  if (todays) h += `<div class="card sh-l done-in"><b>✓ ${fmt(num(todays.values.weight), 1)} kg logged today.</b> <span class="mute">See you tomorrow morning.</span></div>`;
+  h += `<details class="card fold weigh"${todays ? "" : " open"}><summary><h3>${todays ? "Log again / fix today" : "Today's scale readings"}</h3></summary>
+    <p class="small mute" style="margin:8px 0 12px">Morning, after the toilet, before food or water. Fill what the scale shows; grey numbers are your last reading. Or just send the screenshot in chat.</p>
+    <div class="wgrid">${WEIGH_MAIN.map(field).join("")}</div>
+    <details class="morefields"><summary>More from the scale (${more.length})</summary><div class="wgrid">${more.map(field).join("")}</div></details>
+    <div class="wrow"><label class="lbl">Date<input class="field" id="wd" type="date" value="${T}" max="${T}"></label><button class="btn" data-act="weigh">Save readings</button></div></details></section>`;
+
+  if (!S.weight && !keys.size) h += `<div class="card sh-c"><h3>No readings yet</h3><p style="margin:8px 0 0">Log your first weigh-in above, or send a scale screenshot in chat.</p></div>`;
+
+  if (S.weight) {
+    // 02 readout
+    const ins = BS.insights(E, T, num);
+    h += `<section class="sec" data-r>${secH(n++, "Readout", "what the numbers say")}<div class="insights">${ins.map((i) => `<div class="ins ${i.tone}"><b>${esc(i.title)}</b><p>${esc(i.text)}</p></div>`).join("")}</div></section>`;
+
+    // 03 trend
+    const W = S.weight;
+    h += `<section class="sec" data-r>${secH(n++, "Trend", "bodyweight", rangeBar())}`;
+    h += `<div class="tiles"><div class="tile"><b>${fmt(W.days < 3 ? W.last.y : W.trend, 1)}</b><span>${W.days < 3 ? "Latest" : "7-day avg"} · kg</span></div>
+      <div class="tile"><b>${W.days ? signed(W.change) : "0"}</b><span>since ${nice(W.base.d)}</span></div>
+      <div class="tile"><b>${W.pace != null ? signed(W.pace, 2) : "—"}</b><span>kg / week</span>${W.pace == null ? `<em>after ~1 week of data</em>` : ""}</div>
+      <div class="tile"><b>${C.streak}</b><span>day streak</span><em>${C.last14}/14 days logged</em></div></div>`;
+    h += W.ser.length >= 2 ? `<div class="card">${trendChart(inRange(W.ser), "kg", { base: W.base.y })}</div>` : `<div class="card empty-chart"><b>Chart starts tomorrow</b><span class="mute small">One dot per day, with a 7-day average line that smooths out water and food swings.</span></div>`;
+    h += `</section>`;
+
+    // 04 composition
+    if (S.fatMass && S.leanMass) {
+      h += `<section class="sec" data-r>${secH(n++, "Composition", "fat vs lean, change since start")}`;
+      h += S.fatMass.ser.length >= 2 ? `<div class="card">${deltaChart(inRange(S.fatMass.ser), inRange(S.leanMass.ser), S.fatMass.base.y, S.leanMass.base.y)}</div>` : `<div class="card empty-chart"><b>Fat ${fmt(S.fatMass.last.y, 1)} kg · Lean ${fmt(S.leanMass.last.y, 1)} kg</b><span class="mute small">From tomorrow this chart shows how much of any change is fat and how much is lean mass.</span></div>`;
+      h += `</section>`;
     }
-    h += `</div>`;
+
+    // 05 key metrics
+    h += `<section class="sec" data-r>${secH(n++, "Key numbers", "tap for detail")}<div class="mgrid">${BKEYS.filter((k) => S[k] && keys.has(k)).map((k) => trendCard(k, S[k])).join("")}</div></section>`;
+
+    // 06 weekly
+    const wk = BS.weekly(W.ser);
+    if (wk.length >= 1 && W.ser.length >= 3) {
+      const wf = (k) => { const s = S[k]; if (!s) return new Map(); return new Map(BS.weekly(s.ser).map((w) => [w.d, w.avg])); };
+      const bf = wf("bodyFat"), mm = wf("muscleMass");
+      h += `<section class="sec" data-r>${secH(n++, "Weekly averages")}<div class="card"><table class="t"><thead><tr><th>Week of</th><th class="n">Weight</th><th class="n">Δ</th><th class="n">Fat %</th><th class="n">Muscle</th></tr></thead><tbody>${wk.slice().reverse().slice(0, 12).map((w, i, arr) => { const prev = arr[i + 1]; const d = prev ? w.avg - prev.avg : null; return `<tr><td>${nice(w.d)} <span class="tiny mute">${w.n}d</span></td><td class="n">${fmt(w.avg, 1)}</td><td class="n ${d == null ? "" : d < 0 ? "dn" : d > 0 ? "up" : ""}">${d == null ? "—" : signed(d)}</td><td class="n">${bf.has(w.d) ? fmt(bf.get(w.d), 1) : "—"}</td><td class="n">${mm.has(w.d) ? fmt(mm.get(w.d), 1) : "—"}</td></tr>`; }).join("")}</tbody></table></div></section>`;
+    }
   }
 
-  // checkups
+  // all metrics by group
+  const groups = m.groups.concat(m.groups.some((g) => g.id === "other") ? [] : [{ id: "other", name: "Other" }]);
+  let gh = "";
+  for (const g of groups) {
+    const ks = [...keys].filter((k) => (metricDef(k).group || "other") === g.id && !BKEYS.includes(k));
+    if (!ks.length) continue;
+    gh += `<h3 style="margin-top:22px">${esc(g.name)}</h3><div class="mgrid">`;
+    for (const k of ks) {
+      const def = metricDef(k), ser = metricSeries(k), L = ser[ser.length - 1], F = ser[0];
+      const d = ser.length > 1 ? L.y - F.y : 0;
+      gh += `<a class="metric" href="#/metric/${encodeURIComponent(k)}"><div class="k">${esc(def.label)}</div><div class="v">${esc(L.raw)}<small>${esc(def.unit)}</small></div>
+        <div class="d ${deltaClass(def, d)}">${ser.length > 1 ? `${signed(d, 2)} since start` : nice(L.d)}</div>${rangeChip(def, L.y)}${spark(ser.map((s) => s.y))}</a>`;
+    }
+    gh += `</div>`;
+  }
+  if (gh) h += `<section class="sec" data-r>${secH(n++, "All metrics")}${gh}</section>`;
+
   if ((m.checkups || []).length) {
     h += `<div class="card sh-p"><h2>Check-ups</h2><table class="t"><tbody>${m.checkups.map((c) => {
       let tag = `<span class="chip fill-o">Not logged</span>`;
@@ -755,38 +867,42 @@ VIEWS.body = () => {
     }).join("")}</tbody></table></div>`;
   }
 
-  // quick add
-  const defs = Object.entries(m.definitions);
-  h += `<details class="card fold sh-y"><summary><h2>Quick log</h2></summary><div class="stack" style="margin-top:12px">
+  const defs = Object.entries(m.definitions).filter(([, d]) => d.group !== "body");
+  h += `<details class="card fold sh-y"><summary><h2>Other reading</h2></summary><p class="small mute" style="margin:8px 0 0">Waist, blood pressure, resting heart rate…</p><div class="stack" style="margin-top:12px">
     <label class="lbl">Metric<select class="field" id="qm">${defs.map(([k, d]) => `<option value="${k}">${esc(d.label)}${d.unit ? " (" + esc(d.unit) + ")" : ""}</option>`).join("")}</select></label>
-    <div class="setup" style="margin:0"><label class="lbl">Value<input class="field" id="qv" inputmode="decimal" placeholder="80.5"></label><label class="lbl">Date<input class="field" id="qd" type="date" value="${today()}" max="${today()}"></label></div>
+    <div class="setup" style="margin:0"><label class="lbl">Value<input class="field" id="qv" inputmode="decimal" placeholder="80.5"></label><label class="lbl">Date<input class="field" id="qd" type="date" value="${T}" max="${T}"></label></div>
     <button class="btn" data-act="qlog">Add reading</button></div></details>`;
 
-  // reports
-  if (m.entries.length) {
-    h += `<h3 style="margin-top:30px">Reports</h3>`;
-    for (const e of m.entries.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 30)) {
+  if (E.length) {
+    h += `<h3 style="margin-top:30px">Latest reports</h3>`;
+    for (const e of E.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 7)) {
       const vs = Object.entries(e.values || {});
       h += `<details class="card fold"><summary><div><b>${nice(e.date, { day: "numeric", month: "short", year: "numeric" })}</b> <span class="mute small">· ${esc(e.source || "report")} · ${vs.length} value${vs.length === 1 ? "" : "s"}</span>${e._local ? ` <span class="chip fill-o">Not synced</span>` : ""}</div></summary>
         <table class="t"><tbody>${vs.map(([k, v]) => `<tr><td><a href="#/metric/${encodeURIComponent(k)}">${esc(metricDef(k).label)}</a></td><td class="n">${esc(v)} ${esc(metricDef(k).unit)}</td></tr>`).join("")}</tbody></table>${e.notes ? `<p class="small mute">${esc(e.notes)}</p>` : ""}</details>`;
     }
   }
-  return h + `</section><p class="foot">All body data lives in <code>data/metrics.json</code>.</p>`;
+  return h + `</section><p class="foot">Trend = average of the last 7 days, so one salty dinner doesn't look like fat gain. Data lives in <code>data/metrics.json</code>.</p>`;
 };
 
 VIEWS.metric = (key) => {
-  const def = metricDef(key), ser = metricSeries(key);
+  const def = metricDef(key), S = BS.stats(store.metrics.entries, key, num);
   let h = topbar() + `<section class="sec"><h2>${esc(def.label)} <small>${esc(def.unit)}</small></h2>`;
-  if (!ser.length) return h + `<div class="empty">No readings yet.</div></section>`;
-  const L = ser[ser.length - 1], F = ser[0];
-  h += `<div class="tiles"><div class="tile" style="--c:var(--yellow)"><b>${esc(L.raw)}</b><span>Latest · ${nice(L.d)}</span></div>`;
-  if (ser.length > 1) { const d = L.y - F.y; h += `<div class="tile" style="--c:${deltaClass(def, d) === "bad" ? "var(--pink)" : "var(--lime)"}"><b>${d > 0 ? "+" : ""}${fmt(d, 2)}</b><span>since ${nice(F.d)}</span></div><div class="tile" style="--c:var(--cyan)"><b>${fmt(Math.min(...ser.map((s) => s.y)), 2)}–${fmt(Math.max(...ser.map((s) => s.y)), 2)}</b><span>range</span></div>`; }
-  h += `<div class="tile" style="--c:var(--orange)"><b>${ser.length}</b><span>readings</span></div></div>`;
-  if (ser.length >= 2) h += `<div class="card">${lineChart(ser.map((s) => ({ d: s.d, y: s.y })), def.unit, "var(--cyan)")}</div>`;
-  if (def.ranges && def.ranges.good) h += `<p class="small mute">Healthy range: ${def.ranges.good[0]}–${def.ranges.good[1]} ${esc(def.unit)}</p>`;
-  h += `<div class="card"><table class="t"><thead><tr><th>Date</th><th>Source</th><th class="n">Value</th></tr></thead><tbody>${ser.slice().reverse().map((s) => `<tr><td>${nice(s.d, { day: "numeric", month: "short", year: "numeric" })}</td><td class="small mute">${esc(s.source || "")}</td><td class="n">${esc(s.raw)}</td></tr>`).join("")}</tbody></table></div>`;
-  return h + `</section><p class="foot"><a href="#/body">← All metrics</a></p>`;
+  if (!S) return h + `<div class="empty">No readings yet.</div></section>`;
+  const dp = Math.abs(S.last.y) >= 500 ? 0 : key === "weight" ? 1 : 2, early = S.days < 3;
+  const cls = deltaClass(def, Math.round(S.change * 100) / 100);
+  h += `<div class="tiles"><div class="tile"><b>${fmt(S.last.y, dp)}</b><span>Latest · ${nice(S.last.d)}</span></div>
+    <div class="tile"><b>${early ? "—" : fmt(S.trend, dp)}</b><span>7-day avg</span>${early ? `<em>after 3 days</em>` : ""}</div>
+    <div class="tile${S.days && cls === "good" ? " fire" : ""}"><b>${S.days ? signed(S.change, dp) : "0"}</b><span>since ${nice(S.base.d)}</span></div>
+    <div class="tile"><b>${S.pace != null ? signed(S.pace, dp) : "—"}</b><span>per week</span>${S.noise != null ? `<em>daily swing ±${fmt(S.noise, dp)}</em>` : ""}</div></div>`;
+  if (S.ser.length >= 2) h += `<div class="card"><div class="chead">${rangeBar()}</div>${trendChart(inRange(S.ser), def.unit, { base: S.base.y })}</div>`;
+  else h += `<div class="card empty-chart"><b>Baseline ${fmt(S.last.y, dp)} ${esc(def.unit)}</b><span class="mute small">The chart and trend appear as daily readings come in.</span></div>`;
+  if (def.ranges && def.ranges.good) h += `<p class="small mute">Healthy range: ${def.ranges.good[0]}–${def.ranges.good[1]} ${esc(def.unit)} ${rangeChip(def, S.last.y)}</p>`;
+  const wk = BS.weekly(S.ser);
+  if (wk.length >= 2) h += `<div class="card"><h3>Weekly averages</h3><table class="t"><tbody>${wk.slice().reverse().slice(0, 12).map((w, i, a) => { const p = a[i + 1]; return `<tr><td>${nice(w.d)} <span class="tiny mute">${w.n}d</span></td><td class="n">${fmt(w.avg, dp)}</td><td class="n mute">${p ? signed(w.avg - p.avg, dp) : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
+  h += `<div class="card"><h3>Every reading</h3><table class="t"><tbody>${S.ser.slice().reverse().map((s) => `<tr><td>${nice(s.d, { weekday: "short", day: "numeric", month: "short" })}</td><td class="n">${fmt(s.y, dp)}</td><td class="n mute">${S.ser.length > 2 ? `avg ${fmt(s.a, dp)}` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+  return h + `</section><p class="foot"><a href="#/body">← Body</a></p>`;
 };
+
 
 // ---------- ROUTINE ----------
 VIEWS.routine = (vid) => {
@@ -951,6 +1067,16 @@ document.addEventListener("click", async (e) => {
   else if (a === "rmposter") { POSTERS = await removePoster(b.dataset.id); render(); }
   else if (a === "addline") { const v = $("#newline").value.trim(); if (!v) return; setLines(getLines().concat(v)); render(); }
   else if (a === "rmline") { const l = getLines(); l.splice(+b.dataset.i, 1); setLines(l); render(); }
+  else if (a === "brange") { localStorage.setItem("gt.bodyRange", b.dataset.v); const y = scrollY; render(); scrollTo(0, y); }
+  else if (a === "weigh") {
+    const vals = {};
+    for (const el of document.querySelectorAll("[data-wk]")) { const v = el.value.trim(); if (v === "") continue; if (!isFinite(num(v)) || num(v) <= 0) { toast("Check " + metricDef(el.dataset.wk).label, true); el.focus(); return; } vals[el.dataset.wk] = num(v); }
+    if (!Object.keys(vals).length) { toast("Enter at least your weight", true); return; }
+    b.disabled = true;
+    const res = await addMetricReading($("#wd").value || today(), vals);
+    toast(res.synced ? "Saved ✓" : "Saved on this device", !res.synced && res.reason !== "no-token");
+    render();
+  }
   else if (a === "qlog") {
     const k = $("#qm").value, v = $("#qv").value.trim(), d = $("#qd").value || today();
     if (!v || !isFinite(num(v))) { toast("Enter a number", true); return; }

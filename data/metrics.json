@@ -39,7 +39,7 @@
       "better": "down"
     },
     "muscleMass": {
-      "label": "Skeletal muscle",
+      "label": "Muscle mass",
       "unit": "kg",
       "group": "body",
       "better": "up"
@@ -283,7 +283,7 @@
       "better": "up"
     },
     "leanMass": {
-      "label": "Weight without fat",
+      "label": "Lean mass",
       "unit": "kg",
       "group": "body",
       "better": "up"

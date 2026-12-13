@@ -51,3 +51,7 @@ Settings page was removed (Yash's request). Art = public-domain prints from The 
 How-to demos: `js/demos.js` + `art/demo/` (two-frame loops + steps from free-exercise-db, public domain). `DEMOS` keyed by routine exercise id; `TEXT_DEMOS` regexes match warm-up/finisher/mobility text. When adding a new exercise to the routine, add its demo too (check the photos match the movement).
 
 iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.
+
+## Body analytics (2026-12-13)
+
+Yash weighs in daily on a Dr Trust smart scale (baseline 2026-12-13). Body page = weigh-in form (main scale fields + "more"), Readout insights, bodyweight trend (daily dots + 7-day calendar-window average + start line, 2W/1M/3M/All), fat vs lean change chart, key-number cards, weekly averages. Maths and insight wording are in `js/bodystats.js` (one reading per day, last wins; fat/lean mass derived from weight × body fat if missing). Scale screenshots sent in chat go in as one entry with source "Smart scale (Dr Trust)".
