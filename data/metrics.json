@@ -321,17 +321,12 @@
   },
   "checkups": [
     {
-      "key": "dentist",
-      "label": "Dentist",
+      "key": "fullBody",
+      "label": "Full body checkup",
       "everyMonths": 12,
-      "last": null
-    },
-    {
-      "key": "bloodTest",
-      "label": "Blood test",
-      "everyMonths": 12,
-      "last": null,
-      "note": "Vitamin D, B12, lipids, blood sugar. Add testosterone if energy or libido drops."
+      "last": "2026-09-07",
+      "note": "Blood work, thyroid, vitamins, liver, kidney, urine.",
+      "link": "#/checkup"
     }
   ],
   "entries": [

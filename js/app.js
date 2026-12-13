@@ -146,7 +146,7 @@ function parseRoute() {
 }
 function navHTML() {
   const items = [["home", "Home"], ["routine", "Routine"], ["log", "Log"], ["history", "History"], ["progress", "Progress"], ["body", "Body"]];
-  const on = route.name === "session" ? "history" : route.name === "metric" ? "body" : route.name;
+  const on = route.name === "session" ? "history" : route.name === "metric" || route.name === "checkup" ? "body" : route.name;
   return items.map(([k, l]) => `<a href="#/${k}" class="${k === "log" ? "log " : ""}${on === k ? "on" : ""}" ${on === k ? 'aria-current="page"' : ""}>${icon(k)}<span>${l}</span></a>`).join("");
 }
 function topbar(extra = "") {
@@ -185,7 +185,7 @@ function render() {
 }
 
 // Decorative Japanese captions under headings (aesthetic only).
-const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "Customize": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫", "Warriors": "戦士" };
+const JP = { "Today's plan": "今日の稽古", "Your numbers": "数字", "This week": "今週", "Body": "身体", "Readout": "所見", "Checkup": "健診", "Records": "記録", "Last session": "前回", "History": "履歴", "Progress": "進歩", "Settings": "設定", "Customize": "設定", "The week": "一週間", "Routine history": "過去の計画", "Warm-up": "準備", "Cool-down": "整理", "Your posters": "ポスター", "Your lines": "言葉", "System status": "状態", "Armory": "武器庫", "Warriors": "戦士" };
 const TAG = { "History": "LOG.ARCHIVE", "Progress": "STRENGTH.CURVE", "Body": "BIO.METRICS", "Settings": "CONFIG", "Customize": "CONFIG", "The week": "SCHEDULE", "Routine history": "VERSIONS" };
 function addJP(root) {
   root.querySelectorAll(".sec > h2").forEach((h, i) => {
@@ -863,7 +863,7 @@ VIEWS.body = () => {
     h += `<div class="card sh-p"><h2>Check-ups</h2><table class="t"><tbody>${m.checkups.map((c) => {
       let tag = `<span class="chip fill-o">Not logged</span>`;
       if (c.last) { const nx = parse(c.last); nx.setMonth(nx.getMonth() + (c.everyMonths || 12)); const left = daysBetween(today(), ymd(nx)); tag = left < 0 ? `<span class="chip fill-r">Overdue ${-left} d</span>` : `<span class="chip ${left < 45 ? "fill-o" : "fill-l"}">Next by ${nice(ymd(nx))}</span>`; }
-      return `<tr><td><b>${esc(c.label)}</b>${c.note ? `<div class="tiny mute">${esc(c.note)}</div>` : ""}</td><td class="n">${c.last ? nice(c.last, { day: "numeric", month: "short", year: "numeric" }) : "—"}</td><td class="n">${tag}</td></tr>`;
+      return `<tr><td>${c.link ? `<a href="${esc(c.link)}"><b>${esc(c.label)}</b> →</a>` : `<b>${esc(c.label)}</b>`}${c.note ? `<div class="tiny mute">${esc(c.note)}</div>` : ""}</td><td class="n">${c.last ? nice(c.last, { day: "numeric", month: "short", year: "numeric" }) : "—"}</td><td class="n">${tag}</td></tr>`;
     }).join("")}</tbody></table></div>`;
   }
 
@@ -903,6 +903,80 @@ VIEWS.metric = (key) => {
   return h + `</section><p class="foot"><a href="#/body">← Body</a></p>`;
 };
 
+
+// ---------- ANNUAL CHECKUP (data/labs) ----------
+let LABS = null, labsLoading = false;
+async function loadLabs() {
+  if (labsLoading) return; labsLoading = true;
+  const get = async (p) => { const r = await fetch(`./${p}?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? r.json() : null; };
+  const idx = (await get("data/labs/index.json")) || { reports: [] };
+  const reps = (await Promise.all(idx.reports.map((d) => get(`data/labs/${d}.json`)))).filter(Boolean).sort((a, b) => (a.date < b.date ? -1 : 1));
+  LABS = { idx, reps };
+  if (route.name === "checkup") render();
+}
+const labStatus = (t) => {
+  if (t.info) return "info";
+  if (t.value == null) return t.ok === false ? "out" : "ok";
+  if (t.lo != null && t.value < t.lo) return "low";
+  if (t.hi != null && t.value > t.hi) return "high";
+  return "ok";
+};
+const labRange = (t) => (t.lo != null && t.hi != null ? `${t.lo}–${t.hi}` : t.hi != null ? `< ${t.hi}` : t.lo != null ? `> ${t.lo}` : "");
+function labBar(t) {
+  if (t.value == null || (t.lo == null && t.hi == null)) return "";
+  const lo = t.lo ?? 0, hi = t.hi ?? t.lo * 2, span = hi - lo || 1;
+  const a = lo - span * 0.35, b = hi + span * 0.35, pos = Math.max(0, Math.min(100, ((t.value - a) / (b - a)) * 100));
+  const g0 = ((lo - a) / (b - a)) * 100, g1 = ((hi - a) / (b - a)) * 100;
+  return `<div class="rbar" aria-hidden="true"><span class="ok" style="left:${g0}%;width:${g1 - g0}%"></span><i class="${labStatus(t)}" style="left:${pos}%"></i></div>`;
+}
+
+VIEWS.checkup = (date) => {
+  let h = topbar() + `<section class="sec"><h2>Checkup <small>annual blood work</small></h2>`;
+  if (!LABS) { loadLabs(); return h + `<div class="empty">Loading…</div></section>`; }
+  const reps = LABS.reps;
+  if (!reps.length) return h + `<div class="empty"><b>No checkups yet</b>Send the lab report PDF in chat.</div></section>`;
+  const R = reps.find((r) => r.date === date) || reps[reps.length - 1];
+  const prev = reps.filter((r) => r.date < R.date).pop();
+  const pv = new Map(prev ? prev.panels.flatMap((p) => p.tests).map((t) => [t.key, t]) : []);
+  const tests = R.panels.flatMap((p) => p.tests), scored = tests.filter((t) => labStatus(t) !== "info");
+  const flagged = scored.filter((t) => !["ok"].includes(labStatus(t)));
+  const due = parse(R.date); due.setMonth(due.getMonth() + (LABS.idx.everyMonths || 12));
+  const left = daysBetween(today(), ymd(due));
+  let n = 1;
+  if (reps.length > 1) h += `<div class="rseg yrs">${reps.map((r) => `<a href="#/checkup/${r.date}" class="${r === R ? "on" : ""}">${r.date.slice(0, 4)}</a>`).join("")}</div>`;
+  h += `<div class="tiles"><div class="tile"><b>${scored.length - flagged.length}<small>/${scored.length}</small></b><span>in range</span></div>
+    <div class="tile${flagged.length ? " fire" : ""}"><b>${flagged.length}</b><span>flagged</span></div>
+    <div class="tile"><b>${nice(R.date, { month: "short" })}</b><span>tested ${nice(R.date, { day: "numeric", month: "short", year: "numeric" })}</span></div>
+    <div class="tile"><b>${left < 0 ? "Due" : Math.ceil(left / 30) + "<small>mo</small>"}</b><span>${left < 0 ? `overdue since ${nice(ymd(due))}` : `next by ${nice(ymd(due), { month: "short", year: "numeric" })}`}</span></div></div>`;
+
+  // headline readout
+  const by = (k) => tests.find((t) => t.key === k);
+  const good = [["Blood sugar", ["glucoseFasting", "hba1c"]], ["Cholesterol", ["ldl", "hdl", "triglycerides", "cholTotal"]], ["Thyroid", ["tsh", "t3", "t4"]], ["Vitamins D & B12", ["vitD", "b12"]], ["Kidneys", ["creatinine", "egfr", "uacr"]], ["Liver enzymes", ["ast", "alt", "alp", "ggt"]], ["Haemoglobin & iron indices", ["hb", "mcv", "mch"]]]
+    .filter(([, ks]) => ks.every((k) => !by(k) || labStatus(by(k)) === "ok") && ks.some(by)).map(([l]) => l);
+  h += `<section class="sec" data-r>${secH(n++, "Readout", "the short version")}<div class="insights">`;
+  if (good.length) h += `<div class="ins good"><b>All normal</b><p>${esc(good.join(", "))}.</p></div>`;
+  for (const t of flagged) h += `<div class="ins warn"><b>${esc(t.name)} · ${labStatus(t) === "high" ? "high" : "low"}</b><p><span class="mono">${esc(t.value)} ${esc(t.unit || "")}</span> (range ${esc(labRange(t))}). ${esc(t.note || "Slightly outside the lab's range.")}</p></div>`;
+  if (prev) {
+    const moved = scored.filter((t) => pv.has(t.key) && t.value != null && labStatus(pv.get(t.key)) !== labStatus(t));
+    h += `<div class="ins info"><b>vs ${prev.date.slice(0, 4)}</b><p>${moved.length ? `${moved.length} result${moved.length > 1 ? "s" : ""} changed status: ${esc(moved.map((t) => `${t.name} (${labStatus(pv.get(t.key))} → ${labStatus(t)})`).join(", "))}.` : "Nothing changed between in-range and out-of-range."}</p></div>`;
+  }
+  h += `</div><p class="small mute" style="margin-top:10px">Ranges are the lab's own. A value just outside a range is common and usually not a problem by itself; flagged items are worth mentioning at your next doctor visit.</p></section>`;
+
+  // panels
+  for (const p of R.panels) {
+    const bad = p.tests.filter((t) => !["ok", "info"].includes(labStatus(t))).length;
+    h += `<section class="sec" data-r>${secH(n++, esc(p.name), bad ? `${bad} flagged` : "all normal")}<div class="card labs">`;
+    for (const t of p.tests) {
+      const st = labStatus(t), o = pv.get(t.key);
+      const d = o && o.value != null && t.value != null ? t.value - o.value : null;
+      h += `<div class="lab ${st}"><div class="lt"><b>${esc(t.name)}</b>${st === "high" || st === "low" ? `<span class="chip fill-o">${st}</span>` : ""}</div>
+        <div class="lv"><span class="val">${t.value != null ? esc(t.value) : esc(t.text)}</span> <small>${esc(t.unit || "")}</small>${d != null ? `<span class="prev">${d > 0 ? "▲" : d < 0 ? "▼" : "■"} ${fmt(Math.abs(d), 2)} vs ${o.value}</span>` : ""}</div>
+        ${labBar(t)}${labRange(t) ? `<div class="tiny mute">Range ${esc(labRange(t))} ${esc(t.unit || "")}</div>` : ""}${t.note && st === "ok" ? `<div class="tiny mute">${esc(t.note)}</div>` : ""}</div>`;
+    }
+    h += `</div></section>`;
+  }
+  return h + `</section><p class="foot">Source: ${esc(R.source)}, ${nice(R.date, { day: "numeric", month: "long", year: "numeric" })}. Not medical advice. Data in <code>data/labs/</code>.</p>`;
+};
 
 // ---------- ROUTINE ----------
 VIEWS.routine = (vid) => {
