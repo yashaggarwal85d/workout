@@ -1,0 +1,151 @@
+{
+  "year": 2026,
+  "sessions": [
+    {
+      "id": "2026-12-14",
+      "date": "2026-12-14",
+      "routine": "v1",
+      "day": "chest",
+      "title": "Chest + Triceps",
+      "rest": false,
+      "startedAt": "2026-12-14T03:31:58.222Z",
+      "warmup": {
+        "c0": true,
+        "c1": true,
+        "c2": true,
+        "s0": true,
+        "s1": true,
+        "ramp": true,
+        "s2": true
+      },
+      "cooldown": {
+        "c1": true
+      },
+      "restItems": {},
+      "exercises": [
+        {
+          "id": "bench",
+          "name": "Barbell bench press",
+          "target": {
+            "sets": 4,
+            "reps": [
+              5,
+              6
+            ]
+          },
+          "sets": [
+            {
+              "kg": 11,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 11,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 15,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 15,
+              "reps": 15,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "incdb",
+          "name": "Incline DB press",
+          "target": {
+            "sets": 3,
+            "reps": [
+              8,
+              10
+            ]
+          },
+          "sets": [
+            {
+              "kg": 13,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 13,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 15,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "fly",
+          "name": "Flat DB fly",
+          "target": {
+            "sets": 3,
+            "reps": [
+              12,
+              12
+            ]
+          },
+          "sets": [
+            {
+              "kg": 5,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 7,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 7,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "ohext",
+          "name": "Overhead DB triceps extension",
+          "target": {
+            "sets": 3,
+            "reps": [
+              10,
+              12
+            ]
+          },
+          "sets": [
+            {
+              "kg": 11,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 11,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 11,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "finisher": false,
+      "energy": null,
+      "notes": "",
+      "finishedAt": "2026-12-14T04:30:01.481Z",
+      "durationMin": 58
+    }
+  ]
+}
