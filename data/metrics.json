@@ -396,6 +396,31 @@
         "bodyScore": 82
       },
       "notes": "Baseline before starting the routine (first workout 2026-12-14). Scale verdicts: weight OWT, body fat OWT, subcutaneous fat HIGH, bone mass average, BMI optimal, visceral fat normal. Obesity level: Ideal; obesity grade: Standard."
+    },
+    {
+      "date": "2026-12-14",
+      "source": "Smart scale (Dr Trust)",
+      "values": {
+        "weight": 78.55,
+        "bmi": 24.2,
+        "bodyFat": 16.52,
+        "muscleRate": 79.31,
+        "bodyWater": 60.27,
+        "boneMass": 3.28,
+        "bmr": 1786,
+        "metabolicAge": 22,
+        "visceralFat": 7.18,
+        "subcutFat": 14.36,
+        "proteinMass": 19.03,
+        "muscleMass": 62.29,
+        "leanMass": 65.57,
+        "skeletalMuscle": 53.93,
+        "idealWeight": 71.3,
+        "waterWeight": 47.34,
+        "fatMass": 12.98,
+        "bodyScore": 82
+      },
+      "notes": "Morning after first workout day. Body fat read 16.52% vs 22.4% the day before: a ~6-point overnight swing is scale (bioimpedance/hydration) noise, not real fat loss. Scale verdicts: weight OWT, body fat optimal, subcutaneous fat HIGH, bone average."
     }
   ]
 }

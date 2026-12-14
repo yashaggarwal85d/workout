@@ -796,7 +796,7 @@ function idealRows(S) {
   const rows = [];
   for (const k of ["weight", "bodyFat", "fatMass", "bmi", "visceralFat", "bodyWater", "metabolicAge"]) {
     const st = S[k] || BS.stats(store.metrics.entries, k, num); if (!st) continue;
-    const d = metricDef(k), cur = st.days >= 3 ? st.trend : st.last.y, g = d.ranges && d.ranges.good;
+    const d = metricDef(k), cur = st.trend, g = d.ranges && d.ranges.good;
     let goal = d.ideal, tgt = goal != null ? `${fmt(goal, 1)}` : g ? `${g[0]}–${g[1]}` : null; if (!tgt) continue;
     let gap = goal != null ? goal - cur : cur < g[0] ? g[0] - cur : cur > g[1] ? g[1] - cur : 0;
     const done = goal != null ? (d.better === "up" ? cur >= goal : k === "metabolicAge" ? cur <= goal : Math.abs(gap) < (k === "weight" || k === "fatMass" ? 0.5 : 0.3)) : gap === 0;
@@ -847,7 +847,7 @@ VIEWS.body = () => {
     const ins = BS.insights(E, T, num);
     h += `<section class="sec" data-r>${secH(n++, "Readout", "what the numbers say")}<div class="insights">${ins.map((i) => `<div class="ins ${i.tone}"><b>${esc(i.title)}</b><p>${esc(i.text)}</p></div>`).join("")}</div></section>`;
 
-    h += `<section class="sec" data-r>${secH(n++, "Ideal", "your perfection point")}${idealCard(S)}${S.leanMass && metricDef("bodyFat").ideal ? `<div class="ins info" style="margin-top:12px"><b>The real goal</b><p>Keep your ${fmt(S.leanMass.last.y, 1)} kg of lean mass and get to ${metricDef("bodyFat").ideal}% body fat, and you'd weigh about ${fmt(S.leanMass.last.y / (1 - metricDef("bodyFat").ideal / 100), 1)} kg. So it's about losing fat, not just weight: lift heavy and eat enough protein so the muscle stays.</p></div>` : ""}<p class="small mute" style="margin-top:8px">Bar = how far you've come from day one. Tap a row for its chart and where the target comes from.</p></section>`;
+    h += `<section class="sec" data-r>${secH(n++, "Ideal", "your perfection point")}${idealCard(S)}${S.leanMass && metricDef("bodyFat").ideal ? `<div class="ins info" style="margin-top:12px"><b>The real goal</b><p>Keep your ~${fmt(S.leanMass.trend, 1)} kg of lean mass and get to ${metricDef("bodyFat").ideal}% body fat, and you'd weigh about ${fmt(S.leanMass.trend / (1 - metricDef("bodyFat").ideal / 100), 1)} kg. So it's about losing fat, not just weight: lift heavy and eat enough protein so the muscle stays.</p></div>` : ""}<p class="small mute" style="margin-top:8px">Bar = how far you've come from day one. Tap a row for its chart and where the target comes from.</p></section>`;
     // 03 trend
     const W = S.weight;
     h += `<section class="sec" data-r>${secH(n++, "Trend", "bodyweight", rangeBar())}`;

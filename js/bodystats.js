@@ -90,7 +90,8 @@ export function insights(entries, todayStr, num) {
   if (!W) return out;
 
   if (W.days < 3) {
-    out.push({ tone: "info", title: "Baseline set", text: `Day one is ${f1(W.base.y)} kg${BF ? ` at ${f1(BF.base.y)}% body fat` : ""}. Weigh in every morning, same way: after the toilet, before food or water. The trend line shows after 3 days, pace after a week.` });
+    if (W.days >= 1) out.push({ tone: "info", title: `Day ${W.days + 1} of weigh-ins`, text: `${f1(W.last.y)} kg today, ${sg(W.last.y - W.base.y)} kg from the start. Too early to call a trend: a day-to-day change this size is mostly water and food. The 7-day line takes over from day 3.` });
+    else out.push({ tone: "info", title: "Baseline set", text: `Day one is ${f1(W.base.y)} kg${BF ? ` at ${f1(BF.base.y)}% body fat` : ""}. Weigh in every morning, same way: after the toilet, before food or water. The trend line shows after 3 days, pace after a week.` });
   } else {
     out.push({ tone: "info", title: `Trend weight ${f1(W.trend)} kg`, text: `That is the 7-day average, ${sg(W.change)} kg since you started ${W.days} days ago. Judge progress by this line, not by single days.` });
   }
@@ -118,6 +119,11 @@ export function insights(entries, todayStr, num) {
     out.push({ tone: BF.change < 0 ? "good" : "info", title: "Body fat", text: `${f1(BF.trend)}% on the 7-day average, ${sg(BF.change)} points since the start.` });
   }
 
+  // Flag implausible overnight swings (bioimpedance scales read hydration, not just fat).
+  if (BF && BF.ser.length >= 2) {
+    const a = BF.ser[BF.ser.length - 2], b = BF.ser[BF.ser.length - 1], dd = (b.t - a.t) / DAY;
+    if (dd <= 3 && Math.abs(b.y - a.y) >= 1.5) out.push({ tone: "warn", title: "Scale swing, not fat", text: `Body fat read ${f1(a.y)}% then ${f1(b.y)}% ${dd <= 1 ? "a day later" : `${Math.round(dd)} days later`}. Real fat can't move ${f1(Math.abs(b.y - a.y))} points that fast: smart scales estimate it from water in the body, which shifts with training, food and sleep. The 7-day average (${f1(BF.trend)}%) is the number to watch.` });
+  }
   if (W.noise != null) out.push({ tone: "info", title: "Daily swing", text: `Your readings bounce about ±${f1(W.noise, 1)} kg around the trend. That is water, salt and food, not fat. Ignore single-day jumps.` });
 
   if (C.total > 1) {
