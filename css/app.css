@@ -708,3 +708,10 @@ body.noscroll { overflow: hidden; }
 .dmtxt { padding: 10px 0 2px; }
 .chart .fcl { fill: none; stroke: var(--good); stroke-width: 4; stroke-dasharray: 10 8; stroke-linecap: round; }
 .legend .lg-fc { background: none; border-top: 3px dashed var(--good); height: 0; }
+/* evidence tags (routine page + demo sheet) */
+.ev { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--mute, #b9b2a5); }
+.ev i { font: 400 10px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .06em; color: #0d0d0d; background: var(--teal, #3fb6a8); padding: 2px 6px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
+.ev .evs { display: block; font: 400 11px var(--mono); opacity: .75; margin-top: 2px; }
+.dmev { margin: 12px 0 0; }
+.daycard .exl li > span:first-child { min-width: 0; flex: 1 1 auto; }
+.daycard .exl .sr { flex: 0 0 auto; }

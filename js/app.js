@@ -557,17 +557,20 @@ function celebrate(s, res) {
   setTimeout(() => { shake(innerWidth / 2, innerHeight * 0.3, true); burst(innerWidth / 2, innerHeight * 0.3, 220); }, 380);
   ov.addEventListener("click", (e) => { if (e.target.closest("a")) { ov.remove(); frontFx(false); } });
 }
+// ---------- EVIDENCE ----------
+function evLine(ev) { return ev ? `<span class="ev"><i>${esc(ev.lvl)}</i>${esc(ev.why)} <span class="evs">${esc(ev.src)}</span></span>` : ""; }
+function evFor(id) { const r = currentRoutine(); for (const d of Object.values((r && r.days) || {})) for (const e of d.exercises || []) if (e.id === id && e.ev) return e.ev; return null; }
 // ---------- HOW-TO DEMO ----------
 function showDemo(id, fin) {
   let list = [];
   if (fin) list = demosForText(fin).map((k) => DEMOS[k]);
-  else { const d0 = DEMOS[id]; list = d0 && d0.combo ? d0.combo.map((k) => DEMOS[k]) : d0 ? [d0] : []; }
+  else { const d0 = DEMOS[id]; list = d0 && d0.combo ? d0.combo.map((k) => DEMOS[k]) : d0 ? [d0] : []; const ev = evFor(id); if (ev && list.length === 1) list = [{ ...list[0], ev }]; }
   list = list.filter((x) => x && (x.frames || x.text));
   if (!list.length) { toast("No demo for this one yet", true); return; }
   const vsrc = (id) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&controls=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3`;
   const card = (x) => `<div class="dm${x.video ? "" : " txt"}">${x.video ? `<div class="dmvid"><iframe src="${vsrc(x.video)}" title="${esc(x.title)} demo" allow="autoplay; encrypted-media; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><span class="dmtag">● LOOP</span></div><p class="tiny mute dmby">Video: ${esc(x.videoBy)} on <a href="https://www.youtube.com/watch?v=${x.video}" target="_blank" rel="noopener">YouTube</a>${x.videoBy === "PureGym" ? " (personal-trainer how-tos)" : ""}</p>` : `<div class="dmtxt"><span class="lbl acc">NO VIDEO · STEP BY STEP</span></div>`}
     <h3>${esc(x.title)}</h3><div class="chips">${x.primary.map((m) => `<span class="chip fill-o">${esc(m)}</span>`).join("")}${(x.secondary || []).slice(0, 3).map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>
-    ${x.note ? `<p class="dmnote">${esc(x.note)}</p>` : ""}<ol class="dmsteps">${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>${x.text ? `<p class="tiny mute">Steps: ${esc(x.source)}</p>` : ""}</div>`;
+    ${x.note ? `<p class="dmnote">${esc(x.note)}</p>` : ""}<ol class="dmsteps">${x.steps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>${x.ev ? `<p class="dmev">${evLine(x.ev)}</p>` : ""}${x.text ? `<p class="tiny mute">${/et al|20\d\d/.test(x.source) ? "Evidence" : "Steps"}: ${esc(x.source)}</p>` : ""}</div>`;
   const ov = document.createElement("div");
   ov.className = "demo";
   ov.innerHTML = `<div class="dminner" role="dialog" aria-modal="true" aria-label="How to do it"><div class="dmhead"><span class="lbl">HOW TO · <span class="jp">型</span></span><button class="dmx" aria-label="Close">✕</button></div>${list.map(card).join("")}${list.some((x) => !x.text) ? `<p class="tiny mute dmsrc">Written steps for lifts: free-exercise-db (public domain).</p>` : ""}</div>`;
@@ -1068,7 +1071,7 @@ VIEWS.routine = (vid) => {
     <div class="meta">${isCur ? "Since" : "Used"} ${nice(meta.from || r.effectiveFrom, { day: "numeric", month: "short", year: "numeric" })}${meta.to ? " → " + nice(meta.to, { day: "numeric", month: "short", year: "numeric" }) : ""}</div><p style="margin:0;font-weight:600">${esc(r.changes || meta.summary || "")}</p></section>`;
   if (idx.versions.length > 1) h += `<div class="versions">${idx.versions.slice().reverse().map((v) => `<a class="chip ${v.id === r.id ? "fill-y" : ""}" href="#/routine/${esc(v.id)}">${esc(v.id)}${v.id === idx.current ? " · now" : ""}</a>`).join("")}</div>`;
   h += `<section class="sec"><h2>The week</h2><div class="sched">${WEEK.map((k) => { const d = r.days[r.schedule[k]]; return `<div class="${d.rest ? "rest" : ""}${isCur && k === tk ? " now" : ""}"><b>${k.toUpperCase()}</b><span>${esc(d.name)}</span></div>`; }).join("")}</div></section>`;
-  h += `<section class="card sh-c daycard"><h2>Every gym day</h2><p class="k">Warm-up · ~5 min</p><ol>${(r.common.warmup || []).map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}<li>The day's push-up + kegel warm-up (different each day)</li>${r.common.rampUp ? `<li>${esc(r.common.rampUp)}</li>` : ""}</ol>${(r.common.cooldown || []).length ? `<p class="k">Cool-down · 5 min</p><ol>${r.common.cooldown.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}</ol>` : ""}${r.common.after ? `<p class="k">Then</p><p style="margin:6px 0 0">${esc(r.common.after)}</p>` : ""}</section>`;
+  h += `<section class="card sh-c daycard"><h2>Every gym day</h2><p class="k">Warm-up · ~5 min</p><ol>${(r.common.warmup || []).map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}<li>The day's push-ups (a different variation each day) + pelvic floor set (max holds and quick squeezes alternate)</li>${r.common.rampUp ? `<li>${esc(r.common.rampUp)}</li>` : ""}</ol>${(r.common.cooldown || []).length ? `<p class="k">Cool-down · 5 min</p><ol>${r.common.cooldown.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}</ol>` : ""}${r.common.after ? `<p class="k">Then</p><p style="margin:6px 0 0">${esc(r.common.after)}</p>` : ""}</section>`;
   h += `<div class="daygrid">`;
   const order = []; for (const k of WEEK) if (!order.includes(r.schedule[k])) order.push(r.schedule[k]);
   order.forEach((key, i) => {
@@ -1076,7 +1079,7 @@ VIEWS.routine = (vid) => {
     h += `<section class="card daycard" style="--c:${PC[i % PC.length]};box-shadow:5px 5px 0 ${PC[i % PC.length]}"><div class="row between"><h2>${esc(d.name)}${d.sub ? ` <small>${esc(d.sub)}</small>` : ""}</h2><span class="chip">${days}</span></div>`;
     if (d.rest) h += `<ul>${d.items.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}</ul>`;
     else {
-      h += `<p class="k">Warm-up</p><p style="margin:6px 0 0">${d.warmup.map((x) => `${esc(x)}${howT(x)}`).join(" · ")}</p><ul class="exl" style="margin-top:8px">${d.exercises.map((e) => `<li data-act="how" data-id="${esc(e.id)}"><span><b>▶ ${esc(e.name)}</b>${e.note ? `<br><span class="small mute">${esc(e.note)}</span>` : ""}</span><span class="sr">${e.sets} × ${e.reps[0] === e.reps[1] ? e.reps[0] : e.reps.join("–")}</span></li>`).join("")}</ul>`;
+      h += `<p class="k">Warm-up</p><p style="margin:6px 0 0">${d.warmup.map((x) => `${esc(x)}${howT(x)}`).join(" · ")}</p><ul class="exl" style="margin-top:8px">${d.exercises.map((e) => `<li data-act="how" data-id="${esc(e.id)}"><span><b>▶ ${esc(e.name)}</b>${e.note ? `<br><span class="small mute">${esc(e.note)}</span>` : ""}${evLine(e.ev)}</span><span class="sr">${e.sets} × ${e.reps[0] === e.reps[1] ? e.reps[0] : e.reps.join("–")}</span></li>`).join("")}</ul>`;
       if (d.finisher) h += `<p class="k">Finisher</p><p style="margin:6px 0 0">${esc(d.finisher)} <button class="howbtn" data-act="how" data-fin="${esc(d.finisher)}">▶ How</button></p>`;
       if (isCur) h += `<a class="btn sm" style="margin-top:14px" href="#/log/${today()}" data-act="startday" data-day="${key}">Start this workout</a>`;
     }

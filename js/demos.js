@@ -977,49 +977,54 @@ TEXT_DEMOS.push([/4×4|4x4/i, "fourbyfour"]);
 Object.assign(VIDEOS, { dbbench: ["AduT4Eq-iP0", "PureGym"], csrow: ["Nx0TzjgsI-0", "PureGym"], inccurl: ["XVQBeug_9LU", "PureGym"], calf: ["IphGZ8OlfYg", "PureGym"] });
 for (const k of ["dbbench", "csrow", "inccurl", "calf"]) Object.assign(DEMOS[k], { video: VIDEOS[k][0], videoBy: VIDEOS[k][1] });
 
-// Warm-up variations (v2, 17 Dec): harder push-ups + kegel variations.
+// Warm-up variations (v2, 17 Dec): harder push-ups + clinically tested pelvic floor training.
 Object.assign(DEMOS, {
   declinepu: T("Decline push-ups", ["upper chest", "shoulders", "triceps"], [
     "Put your feet on the bench and your hands on the floor, a little wider than shoulders.",
     "Body in one straight line from heels to head; squeeze glutes and brace.",
     "Lower until your chest is just above the floor, elbows about 45° from your body.",
     "Push back up to straight arms.",
-  ], "Feet higher = harder and more upper-chest."),
+  ], "Feet higher = harder and more upper-chest.", "Kikuchi & Nakazato 2017 (push-ups grew chest + triceps like bench press)"),
   diamondpu: T("Diamond push-ups", ["triceps", "chest"], [
     "Hands together under your chest, thumbs and index fingers touching to make a diamond.",
     "Body straight, feet together or hip-width.",
     "Lower until your chest touches your hands, elbows tucked close to your sides.",
     "Press back up to straight arms.",
-  ], "Wrists complain? Turn the hands slightly out or do close-grip on dumbbells."),
+  ], "Wrists complain? Turn the hands slightly out or do close-grip on dumbbells.", "Kikuchi & Nakazato 2017 (push-ups grew chest + triceps like bench press)"),
   deficitpu: T("Deficit push-ups", ["chest", "shoulders", "triceps"], [
     "Hold two dumbbells on the floor (hex dumbbells are steadiest), shoulder-width, as handles.",
     "Body straight from heels to head.",
     "Lower slowly until your chest goes below the level of your hands for a deep chest stretch.",
     "Push back up. Keep the wrists straight over the handles.",
-  ], "The extra depth stretches the chest more than a normal push-up."),
+  ], "The extra depth stretches the chest more than a normal push-up.", "Kikuchi & Nakazato 2017 (push-ups grew chest + triceps like bench press)"),
   archerpu: T("Archer push-ups", ["chest", "triceps", "shoulders"], [
     "Hands very wide (about twice shoulder width), fingers turned slightly out.",
     "Lower toward your right hand, bending the right elbow while the left arm stays almost straight and slides out to the side.",
     "Push back up to the middle. Next rep, go to the left side.",
     "6 per side. Keep the hips level and the body straight.",
-  ], "A step toward one-arm push-ups."),
-  quickkegel: T("Quick-flick kegels", ["pelvic floor"], [
-    "Find the pelvic floor muscle (the one that stops wee midstream).",
-    "Squeeze and lift it as fast and hard as you can, then let go fully straight away.",
-    "10 quick squeezes in a row = 1 set. Do 3 sets.",
+  ], "A step toward one-arm push-ups.", "Kikuchi & Nakazato 2017 (push-ups grew chest + triceps like bench press)"),
+  pfmax: T("Pelvic floor max holds (Dorey protocol)", ["pelvic floor"], [
+    "Find the muscle: tighten as if stopping the flow of urine and holding in wind. In a mirror the base of the penis pulls in and the testicles lift.",
+    "Lying: on your back, knees bent and apart. Squeeze as hard as you can and hold (build up to 10 s). Relax fully for 10 s. Do 3.",
+    "Sitting: on a chair, knees apart. Lift the pelvic floor up off the seat without lifting your bum. Hold as hard as you can. Do 3.",
+    "Standing: feet apart. Squeeze and lift as hard as you can and hold. Do 3. Standing is the hardest position.",
+    "Don't hold your breath, pull in your belly or clench your bum.",
+    "In the trial this was done morning and evening, every day, for 3–6 months.",
+  ], "Each hold is a maximum squeeze, which is what makes it work even if normal kegels feel easy. Make it harder by holding longer, not by adding reps.", "Dorey et al. 2004, Br J Gen Pract (RCT): 40% of men with ED regained normal erections, 35% improved"),
+  pfquick: T("Pelvic floor quick squeezes + walking lift", ["pelvic floor"], [
+    "Quick squeezes: tighten the pelvic floor as hard and fast as you can, then let go fully. 10 in a row = 1 set. Do 3 sets.",
+    "Every squeeze is a full, maximum effort; rest a few seconds between sets.",
+    "Walking lift: walk around for 1 minute while holding a light lift (about half effort) of the pelvic floor.",
     "Keep breathing; bum, thighs and belly stay relaxed.",
-  ], "Trains the fast reflex squeeze.", "NHS and Mayo Clinic pelvic floor guidance"),
-  elevkegel: T("Elevator kegels", ["pelvic floor"], [
-    "Imagine the pelvic floor is a lift going up 3 floors.",
-    "Squeeze a little (floor 1) and hold 2 s, squeeze more (floor 2) and hold 2 s, squeeze fully (floor 3) and hold 2 s.",
-    "Come back down floor by floor, holding each for 2 s, then fully relax.",
-    "5 rounds. Breathe normally throughout.",
-  ], "Builds control, not just strength.", "Pelvic floor physiotherapy practice"),
-  standkegel: T("Standing kegels", ["pelvic floor"], [
-    "Stand tall, feet hip-width, knees soft.",
-    "Squeeze and lift the pelvic floor, hold 10 seconds, then fully relax 10 seconds.",
-    "10 reps. Standing is harder than lying down because the muscle works against gravity.",
-    "Bum and thighs stay relaxed, breathing stays easy.",
-  ], null, "NHS and Mayo Clinic pelvic floor guidance"),
+  ], "Fast squeezes train the reflex that controls ejaculation; the walking lift trains it during real movement.", "Dorey et al. 2004 (walking lift); Pastore et al. 2014, Ther Adv Urol (pelvic floor training for premature ejaculation)"),
+  preacher: T("Bench preacher curl", ["biceps"], [
+    "Set the bench back upright (about 60–75°). Stand or kneel behind it and drape your upper arm over the top pad, armpit snug against it.",
+    "Hold a dumbbell with the palm up and the arm almost straight.",
+    "Curl up, keeping the back of the upper arm on the pad. Stop just before the forearm is vertical.",
+    "Lower slowly (about 3 s) all the way to a full stretch. The bottom half is the part that grows the biceps most.",
+    "Do all reps on one arm, then switch.",
+  ], "The pad stops you swinging and loads the biceps hardest when stretched."),
 });
-TEXT_DEMOS.push([/decline push/i, "declinepu"], [/diamond push/i, "diamondpu"], [/deficit push/i, "deficitpu"], [/archer push/i, "archerpu"], [/quick-flick kegel/i, "quickkegel"], [/elevator kegel/i, "elevkegel"], [/standing kegel/i, "standkegel"]);
+TEXT_DEMOS.push([/decline push/i, "declinepu"], [/diamond push/i, "diamondpu"], [/deficit push/i, "deficitpu"], [/archer push/i, "archerpu"], [/pelvic floor max/i, "pfmax"], [/pelvic floor quick/i, "pfquick"]);
+VIDEOS.preacher = ["02TvQZiVdic", "Men's Health"];
+Object.assign(DEMOS.preacher, { video: VIDEOS.preacher[0], videoBy: VIDEOS.preacher[1] });

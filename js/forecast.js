@@ -12,7 +12,7 @@ export const e1rm = (kg, reps) => (kg > 0 && reps > 0 ? kg * (1 + Math.min(reps,
 // Rough values from common strength standards; they only shape the curve's long-term bend.
 const CEIL = {
   bench: 1.5, dbbench: 0.55, incdb: 0.5, fly: 0.28, cgbench: 1.25, ohext: 0.45,
-  row: 1.3, dbrow: 0.65, csrow: 0.5, pullover: 0.45, bbcurl: 0.7, hammer: 0.3, inccurl: 0.25,
+  row: 1.3, dbrow: 0.65, csrow: 0.5, pullover: 0.45, bbcurl: 0.7, hammer: 0.3, inccurl: 0.25, preacher: 0.24,
   squat: 2.0, bss: 0.5, goblet: 0.6, stepup: 0.45, calf: 0.45,
   ohp: 1.0, dbsp: 0.4, lat: 0.2, rdf: 0.18, shrug: 0.8,
   dl: 2.5, rdl: 2.0, thrust: 2.5, slrdl: 0.45,
@@ -20,7 +20,7 @@ const CEIL = {
 // Where an untrained beginner usually starts, as a share of the ceiling.
 const START = 0.42;
 // Lifts with no history borrow from a related lift you have logged.
-const BORROW = { dbbench: [["incdb", 1.12], ["bench", 0.4]], csrow: [["dbrow", 0.85]], inccurl: [["hammer", 0.8], ["bbcurl", 0.38]], incdb: [["dbbench", 0.9]], dbrow: [["csrow", 1.15]] };
+const BORROW = { dbbench: [["incdb", 1.12], ["bench", 0.4]], csrow: [["dbrow", 0.85]], inccurl: [["hammer", 0.8], ["bbcurl", 0.38]], preacher: [["inccurl", 0.95], ["hammer", 0.75], ["bbcurl", 0.36]], incdb: [["dbbench", 0.9]], dbrow: [["csrow", 1.15]] };
 const ISOLATION = /fly|lat$|rdf|curl|hammer|ohext|pullover|calf|shrug/;
 const DB_LIKE = /db|fly|lat|rdf|hammer|curl|ohext|pullover|goblet|stepup|bss|slrdl|calf|farmer|csrow/i;
 

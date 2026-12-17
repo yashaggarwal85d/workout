@@ -3,7 +3,7 @@
   "name": "4-day upper / lower (home)",
   "effectiveFrom": "2026-12-17",
   "effectiveTo": null,
-  "changes": "Rebuilt on the evidence: 4 alternate-day sessions (upper/lower ×2) so every muscle is trained twice a week at ~10–16 hard sets, using only dumbbells, barbell, bench and mat; added stretch-focused moves, carries and structured cardio for long-term health. Warm-ups are push-up and kegel variations only (a different pair each day); no cool-down (Yash, 17 Dec).",
+  "changes": "Rebuilt on the evidence: 4 alternate-day sessions (upper/lower ×2) so every muscle is trained twice a week at ~10–16 hard sets, using only dumbbells, barbell, bench and mat; added stretch-focused moves, carries and structured cardio for long-term health. Warm-ups are push-ups plus clinically tested pelvic floor training (Dorey max holds alternating with quick squeezes); incline curl swapped for bench preacher curl, which had better trial evidence; no cool-down (Yash, 17 Dec).",
   "equipment": [
     "Barbell + plates",
     "Dumbbells",
@@ -30,7 +30,7 @@
       "sub": "chest + back focus",
       "warmup": [
         "Decline push-ups (feet on bench) 2×12",
-        "Kegels — 10 × 10 s holds"
+        "Pelvic floor max holds — 3 lying + 3 sitting + 3 standing, hold each as hard as you can (up to 10 s)"
       ],
       "exercises": [
         {
@@ -43,7 +43,12 @@
           ],
           "rest": 150,
           "heavy": true,
-          "note": "bench at 30°; deep stretch at the bottom"
+          "note": "bench at 30°; deep stretch at the bottom",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Incline pressing grew the upper chest more than flat pressing in an 8-week trial.",
+            "src": "Chaves et al. 2020, Int J Exerc Sci"
+          }
         },
         {
           "id": "row",
@@ -55,7 +60,12 @@
           ],
           "rest": 150,
           "heavy": true,
-          "note": "torso ~45°, pull to the lower ribs"
+          "note": "torso ~45°, pull to the lower ribs",
+          "ev": {
+            "lvl": "Review",
+            "why": "A heavy row is one of the 3 core lifts recommended for time-efficient size and strength.",
+            "src": "Iversen et al. 2021, Sports Medicine"
+          }
         },
         {
           "id": "fly",
@@ -66,7 +76,12 @@
             15
           ],
           "rest": 90,
-          "note": "slow 3 s lowering, pause in the stretch"
+          "note": "slow 3 s lowering, pause in the stretch",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Dumbbell flys grew the chest as much as the dumbbell press over 10 weeks.",
+            "src": "Dell’Avanzi et al. 2025, J Strength Cond Res"
+          }
         },
         {
           "id": "dbrow",
@@ -77,7 +92,12 @@
             12
           ],
           "rest": 90,
-          "note": "per arm; let the shoulder blade stretch forward"
+          "note": "per arm; let the shoulder blade stretch forward",
+          "ev": {
+            "lvl": "Review",
+            "why": "Rows train the lats and upper back; one pull per session is the evidence-based minimum.",
+            "src": "Iversen et al. 2021, Sports Medicine"
+          }
         },
         {
           "id": "lat",
@@ -87,7 +107,12 @@
             12,
             20
           ],
-          "rest": 60
+          "rest": 60,
+          "ev": {
+            "lvl": "RCT",
+            "why": "Dumbbell lateral raises grew the side delts 3–5% in 8 weeks, same as cables.",
+            "src": "Front Physiol 2025 (dumbbell vs cable lateral raise trial)"
+          }
         },
         {
           "id": "ohext",
@@ -98,18 +123,28 @@
             15
           ],
           "rest": 75,
-          "note": "arms overhead = long-head stretch"
+          "note": "arms overhead = long-head stretch",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Overhead extensions grew the triceps about 1.4× more than arms-down pushdowns.",
+            "src": "Maeo et al. 2023, Eur J Sport Sci"
+          }
         },
         {
-          "id": "inccurl",
-          "name": "Incline DB curl",
+          "id": "preacher",
+          "name": "Bench preacher curl",
           "sets": 3,
           "reps": [
             10,
             15
           ],
           "rest": 75,
-          "note": "arms hang behind you; full stretch every rep"
+          "note": "arm over the incline bench back; lower to a full stretch",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Curls with the biceps loaded when stretched (preacher) grew the lower biceps; incline curls did not in the same trial.",
+            "src": "Zabaleta-Korta et al. 2023, J Hum Kinet; Sato et al. 2021, Front Physiol"
+          }
         }
       ],
       "finisher": null
@@ -119,7 +154,7 @@
       "sub": "quads + glutes",
       "warmup": [
         "Diamond push-ups 2×12",
-        "Quick-flick kegels — 3 × 10 fast squeezes"
+        "Pelvic floor quick squeezes — 3 × 10 fast max squeezes, then 1 min walking with a light 50% lift"
       ],
       "exercises": [
         {
@@ -132,7 +167,12 @@
           ],
           "rest": 120,
           "heavy": true,
-          "note": "per leg; DBs in hands, front knee travels forward"
+          "note": "per leg; DBs in hands, front knee travels forward",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Heavy Bulgarian split squats built quad size and strength in trained men.",
+            "src": "Wang et al. 2026, Front Physiol"
+          }
         },
         {
           "id": "rdl",
@@ -144,7 +184,12 @@
           ],
           "rest": 150,
           "heavy": true,
-          "note": "hips back until a big hamstring stretch, bar close"
+          "note": "hips back until a big hamstring stretch, bar close",
+          "ev": {
+            "lvl": "EMG review",
+            "why": "The RDL works the hamstrings hardest of the deadlift family, with less lower-back load.",
+            "src": "Martín-Fuentes et al. 2020, PLOS ONE (systematic review)"
+          }
         },
         {
           "id": "goblet",
@@ -155,7 +200,12 @@
             15
           ],
           "rest": 90,
-          "note": "heels on plates, sit all the way down"
+          "note": "heels on plates, sit all the way down",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Deep squats grew the glutes and inner thighs more than half squats.",
+            "src": "Kubo et al. 2019, Eur J Appl Physiol"
+          }
         },
         {
           "id": "thrust",
@@ -166,7 +216,12 @@
             12
           ],
           "rest": 90,
-          "note": "pad the bar; 1 s squeeze at the top"
+          "note": "pad the bar; 1 s squeeze at the top",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Hip thrusts grew the glutes as much as squats, and target them more specifically.",
+            "src": "Plotkin et al. 2023, Front Physiol"
+          }
         },
         {
           "id": "calf",
@@ -177,7 +232,12 @@
             15
           ],
           "rest": 60,
-          "note": "per leg on a step; 2 s pause at the bottom stretch"
+          "note": "per leg on a step; 2 s pause at the bottom stretch",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Training calves in the stretched position grew them more than the top half.",
+            "src": "Kassiano et al. 2023, J Strength Cond Res"
+          }
         },
         {
           "id": "core",
@@ -189,7 +249,12 @@
           ],
           "rest": 60,
           "note": "10 dead bugs, then 30 s side plank per side",
-          "bodyweight": true
+          "bodyweight": true,
+          "ev": {
+            "lvl": "Clinical",
+            "why": "Dead bug and side plank build trunk stiffness with low spine load, used in back-pain rehab.",
+            "src": "McGill, Low Back Disorders (core EMG research)"
+          }
         }
       ],
       "finisher": null
@@ -199,7 +264,7 @@
       "sub": "shoulders + arms focus",
       "warmup": [
         "Deficit push-ups (hands on dumbbells) 2×12",
-        "Elevator kegels — 5 slow squeezes, 3 levels each"
+        "Pelvic floor max holds — 3 lying + 3 sitting + 3 standing, hold each as hard as you can (up to 10 s)"
       ],
       "exercises": [
         {
@@ -212,7 +277,12 @@
           ],
           "rest": 150,
           "heavy": true,
-          "note": "safe without a rack or spotter"
+          "note": "safe without a rack or spotter",
+          "ev": {
+            "lvl": "RCT",
+            "why": "The dumbbell bench press grew the chest 10–17% in 10 weeks.",
+            "src": "Dell’Avanzi et al. 2025, J Strength Cond Res"
+          }
         },
         {
           "id": "csrow",
@@ -223,7 +293,12 @@
             12
           ],
           "rest": 120,
-          "note": "chest on the incline bench, no lower-back strain"
+          "note": "chest on the incline bench, no lower-back strain",
+          "ev": {
+            "lvl": "Review",
+            "why": "Chest support removes lower-back fatigue so the back muscles do the work; rows are a core pull.",
+            "src": "Iversen et al. 2021, Sports Medicine"
+          }
         },
         {
           "id": "dbsp",
@@ -233,7 +308,12 @@
             8,
             12
           ],
-          "rest": 120
+          "rest": 120,
+          "ev": {
+            "lvl": "EMG",
+            "why": "The shoulder press gives the highest front + side delt activity of the big pressing moves.",
+            "src": "Campos et al. 2020, J Hum Kinet"
+          }
         },
         {
           "id": "pullover",
@@ -244,7 +324,12 @@
             15
           ],
           "rest": 75,
-          "note": "lats at full stretch; our pull-up substitute"
+          "note": "lats at full stretch; our pull-up substitute",
+          "ev": {
+            "lvl": "EMG",
+            "why": "The pullover works the chest strongly in its stretched range, plus the lats.",
+            "src": "Marchetti & Uchida 2011, J Appl Biomech"
+          }
         },
         {
           "id": "lat",
@@ -254,7 +339,12 @@
             12,
             20
           ],
-          "rest": 60
+          "rest": 60,
+          "ev": {
+            "lvl": "RCT",
+            "why": "Dumbbell lateral raises grew the side delts 3–5% in 8 weeks, same as cables.",
+            "src": "Front Physiol 2025 (dumbbell vs cable lateral raise trial)"
+          }
         },
         {
           "id": "bbcurl",
@@ -264,7 +354,12 @@
             8,
             12
           ],
-          "rest": 75
+          "rest": 75,
+          "ev": {
+            "lvl": "Meta-analysis",
+            "why": "Any curl taken close to failure grows the biceps, light or heavy.",
+            "src": "Schoenfeld, Ogborn & Krieger 2017, J Strength Cond Res"
+          }
         },
         {
           "id": "ohext",
@@ -274,7 +369,12 @@
             10,
             15
           ],
-          "rest": 75
+          "rest": 75,
+          "ev": {
+            "lvl": "RCT",
+            "why": "Overhead extensions grew the triceps about 1.4× more than arms-down pushdowns.",
+            "src": "Maeo et al. 2023, Eur J Sport Sci"
+          }
         }
       ],
       "finisher": null
@@ -284,7 +384,7 @@
       "sub": "posterior chain + carries",
       "warmup": [
         "Archer push-ups 2×6 per side",
-        "Standing kegels — 10 × 10 s holds"
+        "Pelvic floor quick squeezes — 3 × 10 fast max squeezes, then 1 min walking with a light 50% lift"
       ],
       "exercises": [
         {
@@ -297,7 +397,12 @@
           ],
           "rest": 180,
           "heavy": true,
-          "note": "from the floor; reset each rep"
+          "note": "from the floor; reset each rep",
+          "ev": {
+            "lvl": "EMG review",
+            "why": "Trains the most muscle per rep (legs, glutes, whole back); strength training cuts death risk 10–20%.",
+            "src": "Martín-Fuentes et al. 2020, PLOS ONE; Momma et al. 2022, Br J Sports Med"
+          }
         },
         {
           "id": "stepup",
@@ -308,7 +413,12 @@
             12
           ],
           "rest": 90,
-          "note": "per leg; knee-height bench, drive through the front heel"
+          "note": "per leg; knee-height bench, drive through the front heel",
+          "ev": {
+            "lvl": "EMG review",
+            "why": "Step-ups gave the highest glute activation of any loaded exercise studied.",
+            "src": "Neto et al. 2020, J Sports Sci Med (systematic review)"
+          }
         },
         {
           "id": "slrdl",
@@ -319,7 +429,12 @@
             12
           ],
           "rest": 90,
-          "note": "per leg; balance + hamstrings"
+          "note": "per leg; balance + hamstrings",
+          "ev": {
+            "lvl": "EMG review",
+            "why": "RDL pattern for hamstrings; on one leg it also trains balance and evens out sides.",
+            "src": "Martín-Fuentes et al. 2020, PLOS ONE"
+          }
         },
         {
           "id": "goblet",
@@ -329,7 +444,12 @@
             10,
             15
           ],
-          "rest": 90
+          "rest": 90,
+          "ev": {
+            "lvl": "RCT",
+            "why": "Deep squats grew the glutes and inner thighs more than half squats.",
+            "src": "Kubo et al. 2019, Eur J Appl Physiol"
+          }
         },
         {
           "id": "calf",
@@ -340,7 +460,12 @@
             15
           ],
           "rest": 60,
-          "note": "per leg; 2 s pause at the bottom stretch"
+          "note": "per leg; 2 s pause at the bottom stretch",
+          "ev": {
+            "lvl": "RCT",
+            "why": "Training calves in the stretched position grew them more than the top half.",
+            "src": "Kassiano et al. 2023, J Strength Cond Res"
+          }
         },
         {
           "id": "farmer",
@@ -351,7 +476,12 @@
             40
           ],
           "rest": 90,
-          "note": "metres; heaviest DBs you can hold tall"
+          "note": "metres; heaviest DBs you can hold tall",
+          "ev": {
+            "lvl": "Cohort",
+            "why": "Grip strength predicts lower all-cause and heart-disease death in 140,000 adults.",
+            "src": "Leong et al. 2015, The Lancet (PURE)"
+          }
         }
       ],
       "finisher": "Lying leg raise ×12 + 45 s plank — 3 rounds"
@@ -364,7 +494,7 @@
         "Pigeon stretch — 45 s per side",
         "90/90 hip switches — 1 min",
         "Kneeling hip flexor stretch — 30 s per side",
-        "Kegels — 3 sets"
+        "Pelvic floor max holds — 3 lying + 3 sitting + 3 standing, hold each as hard as you can (up to 10 s)"
       ]
     },
     "z2b": {
@@ -375,7 +505,7 @@
         "Open-book rotations — 8 per side",
         "Deep squat hold — 45 s",
         "Child's pose — 30 s",
-        "Kegels — 3 sets"
+        "Pelvic floor max holds — 3 lying + 3 sitting + 3 standing, hold each as hard as you can (up to 10 s)"
       ]
     },
     "vo2": {
@@ -384,7 +514,7 @@
       "items": [
         "Norwegian 4×4: 4 min hard (can't talk) / 3 min easy, 4 rounds — run, hill walk or skipping",
         "Pigeon stretch — 45 s per side",
-        "Kegels — 3 sets"
+        "Pelvic floor max holds — 3 lying + 3 sitting + 3 standing, hold each as hard as you can (up to 10 s)"
       ]
     }
   },
@@ -402,8 +532,8 @@
   },
   "habits": [
     {
-      "name": "Kegels",
-      "target": "3 sets a day"
+      "name": "Pelvic floor max holds (lying, sitting, standing)",
+      "target": "AM + PM"
     },
     {
       "name": "Steps",
@@ -497,6 +627,38 @@
     {
       "claim": "Protein beyond ~1.6 g/kg/day adds little extra muscle",
       "source": "Morton et al. 2018, Br J Sports Med (meta-analysis)"
+    },
+    {
+      "claim": "Pelvic floor exercises: 40% of men with ED regained normal erections and 35% improved (3 lying, 3 sitting, 3 standing max holds, twice daily)",
+      "source": "Dorey et al. 2004, Br J Gen Pract (randomised controlled trial)"
+    },
+    {
+      "claim": "12 weeks of pelvic floor training gave 83% of men with lifelong premature ejaculation control (31 s → 146 s); 91% in a 122-man follow-up",
+      "source": "Pastore et al. 2014, Ther Adv Urol; Pastore et al. 2018, Asian J Androl"
+    },
+    {
+      "claim": "Pelvic floor training improves both erectile function and ejaculation control",
+      "source": "Myers & Smith 2019, Physiotherapy (systematic review)"
+    },
+    {
+      "claim": "Aerobic exercise improves erectile function, most in men who start lower; the cardio days count",
+      "source": "Khera et al. 2023, J Sex Med (meta-analysis of RCTs)"
+    },
+    {
+      "claim": "Push-ups grew the chest and triceps as much as bench press at a matched load",
+      "source": "Kikuchi & Nakazato 2017, J Exerc Sci Fit (RCT)"
+    },
+    {
+      "claim": "Warming up improved performance in 79% of studies",
+      "source": "Fradkin et al. 2010, J Strength Cond Res (meta-analysis)"
+    },
+    {
+      "claim": "Upper chest grew more with incline pressing than flat",
+      "source": "Chaves et al. 2020, Int J Exerc Sci (RCT)"
+    },
+    {
+      "claim": "Deep squats grew glutes and adductors more than half squats",
+      "source": "Kubo et al. 2019, Eur J Appl Physiol (RCT)"
     }
   ]
 }
