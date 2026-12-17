@@ -424,9 +424,9 @@ function logHTML() {
     h += `<section class="card sh-y"><h2>Easy day <small>recover, move, breathe</small></h2><ul class="checks">${d.items.map((x, i) => chk("restItems", i, x, D.restItems[i])).join("")}</ul></section>`;
     h += `<section class="card"><label class="lbl">Cardio minutes<input class="field" inputmode="numeric" data-act="cardio" value="${esc(D.cardioMin)}" placeholder="30"></label></section>`;
   } else {
-    const warm = r.common.warmup.map((x, i) => ["c" + i, x]).concat((d.warmup || []).map((x, i) => ["s" + i, x]), [["ramp", r.common.rampUp]]);
+    const warm = (r.common.warmup || []).map((x, i) => ["c" + i, x]).concat((d.warmup || []).map((x, i) => ["s" + i, x]), r.common.rampUp ? [["ramp", r.common.rampUp]] : []);
     const wdone = warm.filter(([k]) => D.warmup[k]).length;
-    h += `<details class="card sh-c fold"${wdone < warm.length && !D.exercises.some((e) => e.sets.some((s) => s.done)) ? " open" : ""}><summary><h2>Warm-up <small>${wdone}/${warm.length} · ~10 min</small></h2></summary><ul class="checks">${warm.map(([k, x]) => chk("warmup", k, x, D.warmup[k])).join("")}</ul></details>`;
+    h += `<details class="card sh-c fold"${wdone < warm.length && !D.exercises.some((e) => e.sets.some((s) => s.done)) ? " open" : ""}><summary><h2>Warm-up <small>${wdone}/${warm.length} · ~5 min</small></h2></summary><ul class="checks">${warm.map(([k, x]) => chk("warmup", k, x, D.warmup[k])).join("")}</ul></details>`;
 
     D.exercises.forEach((e, i) => {
       const def = (d.exercises || []).find((x) => x.id === e.id) || {};
@@ -452,8 +452,8 @@ function logHTML() {
     });
 
     if (d.finisher) h += `<section class="card sh-p"><h2>Finisher</h2><button class="howbtn" data-act="how" data-fin="${esc(d.finisher)}">▶ How</button><ul class="checks">${chk("finisher", "x", d.finisher, D.finisher)}</ul></section>`;
-    const cd = r.common.cooldown;
-    h += `<section class="card sh-l"><h2>Cool-down <small>5 min</small></h2><ul class="checks">${cd.map((x, i) => chk("cooldown", "c" + i, x, D.cooldown["c" + i])).join("")}</ul></section>`;
+    const cd = r.common.cooldown || [];
+    if (cd.length) h += `<section class="card sh-l"><h2>Cool-down <small>5 min</small></h2><ul class="checks">${cd.map((x, i) => chk("cooldown", "c" + i, x, D.cooldown["c" + i])).join("")}</ul></section>`;
   }
 
   h += `<section class="card"><h2>How did it feel?</h2><div class="energy">${[1, 2, 3, 4, 5].map((n) => `<button data-act="energy" data-n="${n}" class="${D.energy === n ? "on" : ""}" aria-label="Energy ${n} of 5">${["😵", "😮‍💨", "😐", "💪", "🔥"][n - 1]}</button>`).join("")}</div>
@@ -1068,7 +1068,7 @@ VIEWS.routine = (vid) => {
     <div class="meta">${isCur ? "Since" : "Used"} ${nice(meta.from || r.effectiveFrom, { day: "numeric", month: "short", year: "numeric" })}${meta.to ? " → " + nice(meta.to, { day: "numeric", month: "short", year: "numeric" }) : ""}</div><p style="margin:0;font-weight:600">${esc(r.changes || meta.summary || "")}</p></section>`;
   if (idx.versions.length > 1) h += `<div class="versions">${idx.versions.slice().reverse().map((v) => `<a class="chip ${v.id === r.id ? "fill-y" : ""}" href="#/routine/${esc(v.id)}">${esc(v.id)}${v.id === idx.current ? " · now" : ""}</a>`).join("")}</div>`;
   h += `<section class="sec"><h2>The week</h2><div class="sched">${WEEK.map((k) => { const d = r.days[r.schedule[k]]; return `<div class="${d.rest ? "rest" : ""}${isCur && k === tk ? " now" : ""}"><b>${k.toUpperCase()}</b><span>${esc(d.name)}</span></div>`; }).join("")}</div></section>`;
-  h += `<section class="card sh-c daycard"><h2>Every gym day</h2><p class="k">Warm-up · ~10 min</p><ol>${r.common.warmup.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}<li>The day's own warm-up moves</li><li>${esc(r.common.rampUp)}</li></ol><p class="k">Cool-down · 5 min</p><ol>${r.common.cooldown.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}</ol>${r.common.after ? `<p class="k">Then</p><p style="margin:6px 0 0">${esc(r.common.after)}</p>` : ""}</section>`;
+  h += `<section class="card sh-c daycard"><h2>Every gym day</h2><p class="k">Warm-up · ~5 min</p><ol>${(r.common.warmup || []).map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}<li>The day's push-up + kegel warm-up (different each day)</li>${r.common.rampUp ? `<li>${esc(r.common.rampUp)}</li>` : ""}</ol>${(r.common.cooldown || []).length ? `<p class="k">Cool-down · 5 min</p><ol>${r.common.cooldown.map((x) => `<li>${esc(x)} ${howT(x)}</li>`).join("")}</ol>` : ""}${r.common.after ? `<p class="k">Then</p><p style="margin:6px 0 0">${esc(r.common.after)}</p>` : ""}</section>`;
   h += `<div class="daygrid">`;
   const order = []; for (const k of WEEK) if (!order.includes(r.schedule[k])) order.push(r.schedule[k]);
   order.forEach((key, i) => {

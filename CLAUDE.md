@@ -62,6 +62,8 @@ Demo videos (2026-12-13, Yash chose "real coach video, looping" over drawn anima
 
 Routine v2 (from 2026-12-17, Yash: "4 days a week, alternate days, home equipment only, research-backed"): Upper A Mon / Lower A Wed / Upper B Fri / Lower B Sun; Tue+Thu zone 2 cardio + mobility, Sat Norwegian 4×4. Equipment: dumbbells, barbell, bench, mat (no rack, no pull-up bar). Citations live in `research` in `data/routines/v2.json` (shown under "Why this plan" on the Routine page). Weekly lift goal = 4 (`data/config.json`).
 
+Warm-ups (Yash, 2026-12-17): push-up and kegel variations ONLY, a different pair each lift day (he finds both easy, so use harder push-up variants), plus 2 ramp-up sets on the first lift. NO cool-down at all. `common.warmup` is empty and `common.cooldown` is gone; the app copes with both missing. Each variation has a text demo in `js/demos.js`.
+
 No audio in the app: any Web Audio on iPhone pauses Yash's YouTube Music, so the rest timer is visual (+ vibrate where supported). Don't add sounds back.
 
 Growth forecast (`js/forecast.js`, Progress page + first-time targets in the logger): e1RM rises toward a bodyweight-scaled ceiling with diminishing returns; weekly rate starts at a beginner prior (2% compounds, 1.5% isolation) and blends in Yash's own logged rate after 3 sessions over 2+ weeks. Working weight = e1RM at mid-range reps + 2 RIR, rounded to 1 kg (DB) / 2.5 kg (barbell).
