@@ -706,3 +706,5 @@ body.noscroll { overflow: hidden; }
 .dmvid .dmtag { position: absolute; top: 10px; left: 10px; z-index: 1; }
 .dmby { margin: 6px 0 0; } .dmby a { color: var(--peach); }
 .dmtxt { padding: 10px 0 2px; }
+.chart .fcl { fill: none; stroke: var(--good); stroke-width: 4; stroke-dasharray: 10 8; stroke-linecap: round; }
+.legend .lg-fc { background: none; border-top: 3px dashed var(--good); height: 0; }

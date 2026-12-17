@@ -1,0 +1,516 @@
+{
+  "id": "v2",
+  "name": "4-day upper / lower (home)",
+  "effectiveFrom": "2026-12-17",
+  "effectiveTo": null,
+  "changes": "Rebuilt on the evidence: 4 alternate-day sessions (upper/lower ×2) so every muscle is trained twice a week at ~10–16 hard sets, using only dumbbells, barbell, bench and mat; added stretch-focused moves, carries and structured cardio for long-term health.",
+  "equipment": [
+    "Barbell + plates",
+    "Dumbbells",
+    "Flat/incline bench",
+    "Yoga mat",
+    "Skipping rope (cardio)"
+  ],
+  "schedule": {
+    "mon": "upA",
+    "tue": "z2",
+    "wed": "loA",
+    "thu": "z2b",
+    "fri": "upB",
+    "sat": "vo2",
+    "sun": "loB"
+  },
+  "common": {
+    "warmup": [
+      "Skipping or jumping jacks — 2 min",
+      "Belly breathing — 5 slow breaths, let the pelvic floor relax",
+      "Kegels — 10 squeezes, 5 s hold each",
+      "Open-book rotations — 8 per side"
+    ],
+    "rampUp": "2 ramp-up sets on the first lift — light, then medium",
+    "cooldown": [
+      "Kneeling hip flexor stretch — 30 s per side",
+      "Deep squat hold — 45 s",
+      "Child's pose — 30 s"
+    ]
+  },
+  "days": {
+    "upA": {
+      "name": "Upper A",
+      "sub": "chest + back focus",
+      "warmup": [
+        "Arm circles ×20",
+        "Scapular push-ups ×10",
+        "Push-ups 2×10"
+      ],
+      "exercises": [
+        {
+          "id": "incdb",
+          "name": "Incline DB press",
+          "sets": 4,
+          "reps": [
+            6,
+            10
+          ],
+          "rest": 150,
+          "heavy": true,
+          "note": "bench at 30°; deep stretch at the bottom"
+        },
+        {
+          "id": "row",
+          "name": "Barbell row",
+          "sets": 4,
+          "reps": [
+            6,
+            10
+          ],
+          "rest": 150,
+          "heavy": true,
+          "note": "torso ~45°, pull to the lower ribs"
+        },
+        {
+          "id": "fly",
+          "name": "Flat DB fly",
+          "sets": 3,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 90,
+          "note": "slow 3 s lowering, pause in the stretch"
+        },
+        {
+          "id": "dbrow",
+          "name": "One-arm DB row",
+          "sets": 3,
+          "reps": [
+            8,
+            12
+          ],
+          "rest": 90,
+          "note": "per arm; let the shoulder blade stretch forward"
+        },
+        {
+          "id": "lat",
+          "name": "Lateral raise",
+          "sets": 3,
+          "reps": [
+            12,
+            20
+          ],
+          "rest": 60
+        },
+        {
+          "id": "ohext",
+          "name": "Overhead DB triceps extension",
+          "sets": 3,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 75,
+          "note": "arms overhead = long-head stretch"
+        },
+        {
+          "id": "inccurl",
+          "name": "Incline DB curl",
+          "sets": 3,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 75,
+          "note": "arms hang behind you; full stretch every rep"
+        }
+      ],
+      "finisher": null
+    },
+    "loA": {
+      "name": "Lower A",
+      "sub": "quads + glutes",
+      "warmup": [
+        "Bodyweight squats ×15",
+        "Walking lunges ×10 per leg",
+        "Leg swings ×10 per side"
+      ],
+      "exercises": [
+        {
+          "id": "bss",
+          "name": "Bulgarian split squat",
+          "sets": 3,
+          "reps": [
+            6,
+            10
+          ],
+          "rest": 120,
+          "heavy": true,
+          "note": "per leg; DBs in hands, front knee travels forward"
+        },
+        {
+          "id": "rdl",
+          "name": "Romanian deadlift",
+          "sets": 4,
+          "reps": [
+            6,
+            10
+          ],
+          "rest": 150,
+          "heavy": true,
+          "note": "hips back until a big hamstring stretch, bar close"
+        },
+        {
+          "id": "goblet",
+          "name": "Heel-elevated goblet squat",
+          "sets": 3,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 90,
+          "note": "heels on plates, sit all the way down"
+        },
+        {
+          "id": "thrust",
+          "name": "Barbell hip thrust",
+          "sets": 3,
+          "reps": [
+            8,
+            12
+          ],
+          "rest": 90,
+          "note": "pad the bar; 1 s squeeze at the top"
+        },
+        {
+          "id": "calf",
+          "name": "Single-leg DB calf raise",
+          "sets": 4,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 60,
+          "note": "per leg on a step; 2 s pause at the bottom stretch"
+        },
+        {
+          "id": "core",
+          "name": "Dead bug + side plank",
+          "sets": 3,
+          "reps": [
+            10,
+            10
+          ],
+          "rest": 60,
+          "note": "10 dead bugs, then 30 s side plank per side",
+          "bodyweight": true
+        }
+      ],
+      "finisher": null
+    },
+    "upB": {
+      "name": "Upper B",
+      "sub": "shoulders + arms focus",
+      "warmup": [
+        "Arm circles ×20",
+        "Prone Y-T raises ×10 each",
+        "Push-ups 2×10"
+      ],
+      "exercises": [
+        {
+          "id": "dbbench",
+          "name": "Flat DB bench press",
+          "sets": 4,
+          "reps": [
+            6,
+            10
+          ],
+          "rest": 150,
+          "heavy": true,
+          "note": "safe without a rack or spotter"
+        },
+        {
+          "id": "csrow",
+          "name": "Chest-supported DB row",
+          "sets": 4,
+          "reps": [
+            8,
+            12
+          ],
+          "rest": 120,
+          "note": "chest on the incline bench, no lower-back strain"
+        },
+        {
+          "id": "dbsp",
+          "name": "Seated DB shoulder press",
+          "sets": 3,
+          "reps": [
+            8,
+            12
+          ],
+          "rest": 120
+        },
+        {
+          "id": "pullover",
+          "name": "DB pullover",
+          "sets": 3,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 75,
+          "note": "lats at full stretch; our pull-up substitute"
+        },
+        {
+          "id": "lat",
+          "name": "Lateral raise",
+          "sets": 3,
+          "reps": [
+            12,
+            20
+          ],
+          "rest": 60
+        },
+        {
+          "id": "bbcurl",
+          "name": "Barbell curl",
+          "sets": 3,
+          "reps": [
+            8,
+            12
+          ],
+          "rest": 75
+        },
+        {
+          "id": "ohext",
+          "name": "Overhead DB triceps extension",
+          "sets": 3,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 75
+        }
+      ],
+      "finisher": null
+    },
+    "loB": {
+      "name": "Lower B",
+      "sub": "posterior chain + carries",
+      "warmup": [
+        "Glute bridges ×15",
+        "Bird dogs ×8 per side",
+        "90/90 hip switches — 1 min"
+      ],
+      "exercises": [
+        {
+          "id": "dl",
+          "name": "Deadlift",
+          "sets": 3,
+          "reps": [
+            4,
+            6
+          ],
+          "rest": 180,
+          "heavy": true,
+          "note": "from the floor; reset each rep"
+        },
+        {
+          "id": "stepup",
+          "name": "DB step-ups",
+          "sets": 3,
+          "reps": [
+            8,
+            12
+          ],
+          "rest": 90,
+          "note": "per leg; knee-height bench, drive through the front heel"
+        },
+        {
+          "id": "slrdl",
+          "name": "Single-leg DB RDL",
+          "sets": 3,
+          "reps": [
+            8,
+            12
+          ],
+          "rest": 90,
+          "note": "per leg; balance + hamstrings"
+        },
+        {
+          "id": "goblet",
+          "name": "Heel-elevated goblet squat",
+          "sets": 3,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 90
+        },
+        {
+          "id": "calf",
+          "name": "Single-leg DB calf raise",
+          "sets": 4,
+          "reps": [
+            10,
+            15
+          ],
+          "rest": 60,
+          "note": "per leg; 2 s pause at the bottom stretch"
+        },
+        {
+          "id": "farmer",
+          "name": "Farmer's carry",
+          "sets": 3,
+          "reps": [
+            40,
+            40
+          ],
+          "rest": 90,
+          "note": "metres; heaviest DBs you can hold tall"
+        }
+      ],
+      "finisher": "Lying leg raise ×12 + 45 s plank — 3 rounds"
+    },
+    "z2": {
+      "name": "Zone 2 cardio + mobility",
+      "rest": true,
+      "items": [
+        "Steady cardio 30–40 min — talk, not sing",
+        "Pigeon stretch — 45 s per side",
+        "90/90 hip switches — 1 min",
+        "Kneeling hip flexor stretch — 30 s per side",
+        "Kegels — 3 sets"
+      ]
+    },
+    "z2b": {
+      "name": "Zone 2 cardio + mobility",
+      "rest": true,
+      "items": [
+        "Steady cardio 30–40 min — talk, not sing",
+        "Open-book rotations — 8 per side",
+        "Deep squat hold — 45 s",
+        "Child's pose — 30 s",
+        "Kegels — 3 sets"
+      ]
+    },
+    "vo2": {
+      "name": "VO₂max intervals",
+      "rest": true,
+      "items": [
+        "Norwegian 4×4: 4 min hard (can't talk) / 3 min easy, 4 rounds — run, hill walk or skipping",
+        "Pigeon stretch — 45 s per side",
+        "Kegels — 3 sets"
+      ]
+    }
+  },
+  "rules": [
+    "Double progression: hit the top of the rep range on every set → add the smallest weight step next time.",
+    "Most sets end with 1–2 reps left in the tank; the last set of isolation moves can go to failure.",
+    "Rest 2–3 min on heavy compounds, 60–90 s on isolation. Supersetting arms or delts is fine to save time.",
+    "Every 8th week is a deload: ~60% weight, half the sets.",
+    "Control the lowering and get a full stretch at the bottom: the stretched position drives most growth.",
+    "Sharp joint pain means stop and swap the exercise."
+  ],
+  "deload": {
+    "every": 8,
+    "intensity": "about 60% of usual weights"
+  },
+  "habits": [
+    {
+      "name": "Kegels",
+      "target": "3 sets a day"
+    },
+    {
+      "name": "Steps",
+      "target": "8,000+"
+    },
+    {
+      "name": "Sleep",
+      "target": "7–8 h"
+    },
+    {
+      "name": "Protein",
+      "target": "130–160 g (1.6–2 g/kg)"
+    },
+    {
+      "name": "Water",
+      "target": "3–4 L"
+    },
+    {
+      "name": "Morning sunlight",
+      "target": "15–20 min"
+    },
+    {
+      "name": "Veg or fruit every meal",
+      "target": ""
+    },
+    {
+      "name": "Movement breaks",
+      "target": "every 45–60 min at the desk"
+    },
+    {
+      "name": "Creatine",
+      "target": "3–5 g"
+    },
+    {
+      "name": "No caffeine after 2 pm",
+      "target": ""
+    },
+    {
+      "name": "No screens before bed",
+      "target": "30–60 min"
+    },
+    {
+      "name": "No alcohol or smoking",
+      "target": ""
+    }
+  ],
+  "notes": [
+    "Kegels: squeeze the muscle you'd use to stop peeing midstream, lift for 5 s, fully relax for 5 s. 10 reps a set, 3 sets a day. Keep abs, glutes and thighs relaxed and keep breathing. Build to 10-second holds once 5 feels easy."
+  ],
+  "research": [
+    {
+      "claim": "Train each muscle at least twice a week",
+      "source": "Schoenfeld, Ogborn & Krieger 2016, Sports Medicine (meta-analysis)"
+    },
+    {
+      "claim": "More weekly sets = more growth, with diminishing returns; ~10–20 per muscle is the sweet spot",
+      "source": "Pelland et al. 2024/2025, Sports Medicine (meta-regression); Schoenfeld 2017"
+    },
+    {
+      "claim": "Stopping 1–2 reps short grows muscle about as well as failure, with less fatigue",
+      "source": "Refalo et al. 2023 Sports Med (meta-analysis); Refalo 2024 J Sports Sci"
+    },
+    {
+      "claim": "Overhead triceps work grew the triceps ~1.4× more than arms-down work",
+      "source": "Maeo et al. 2023, Eur J Sport Sci"
+    },
+    {
+      "claim": "Training the stretched position drives growth (deep reps, lengthened partials)",
+      "source": "Pedrosa 2022 Eur J Sport Sci; Wolf 2023 meta-analysis; Kassiano 2023 (calves)"
+    },
+    {
+      "claim": "Rest 2–3 min between heavy sets for more growth than 1 min",
+      "source": "Schoenfeld et al. 2016, J Strength Cond Res"
+    },
+    {
+      "claim": "Muscle-strengthening 30–60 min/week linked to 10–20% lower death risk; combined with cardio ~40% lower",
+      "source": "Momma et al. 2022, Br J Sports Med (meta-analysis)"
+    },
+    {
+      "claim": "Higher cardio fitness = lower mortality, with no upper limit",
+      "source": "Mandsager et al. 2018, JAMA Network Open (122,007 adults)"
+    },
+    {
+      "claim": "4×4 interval training raises VO₂max more than steady cardio",
+      "source": "Helgerud et al. 2007, Med Sci Sports Exerc"
+    },
+    {
+      "claim": "Grip strength predicts all-cause and cardiovascular mortality",
+      "source": "Leong et al. 2015, The Lancet (PURE study)"
+    },
+    {
+      "claim": "Protein beyond ~1.6 g/kg/day adds little extra muscle",
+      "source": "Morton et al. 2018, Br J Sports Med (meta-analysis)"
+    }
+  ]
+}

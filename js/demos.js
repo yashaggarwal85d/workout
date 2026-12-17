@@ -943,3 +943,36 @@ TEXT_DEMOS.push([/^kegels/i, "kegel"], [/belly breathing/i, "belly"], [/scapular
 // Looping demo videos (YouTube embeds, allowed by YouTube's terms). PureGym's 10–25 s how-to clips; pull-over from ScottHermanFitness.
 export const VIDEOS = {"bench": ["CjHIKDQ4RQo", "PureGym"], "incdb": ["oZVCBM9f8Eo", "PureGym"], "fly": ["Nhvz9EzdJ4U", "PureGym"], "cgbench": ["DzA2xZhDGeo", "PureGym"], "ohext": ["9wxRhONFsRA", "PureGym"], "row": ["FsK19s8eGFs", "PureGym"], "dbrow": ["ZRSGpBUVcNw", "PureGym"], "pullover": ["tpLnfSQJ0gg", "ScottHermanFitness"], "bbcurl": ["N5x5M1x1Gd0", "PureGym"], "hammer": ["B4RznoFvTl4", "PureGym"], "squat": ["rrJIyZGlK8c", "PureGym"], "bss": ["TEXl2b3__S4", "PureGym"], "stepup": ["DxUNi119Qzs", "PureGym"], "goblet": ["zBV3ceGyAxw", "PureGym"], "calf": ["Zep-wKHWkNM", "PureGym"], "ohp": ["-5MmFTKLC-0", "PureGym"], "dbsp": ["TsduLWuhlFM", "PureGym"], "lat": ["z-kOn7flIZg", "PureGym"], "rdf": ["nlkF7_2O_Lw", "PureGym"], "shrug": ["larn3Asl6oM", "PureGym"], "dl": ["GxsLrTzyGUU", "PureGym"], "rdl": ["zU-f6DMCdAI", "PureGym"], "thrust": ["aweBS7K71l8", "PureGym"], "slrdl": ["hk80eAoQshc", "PureGym"], "deadbug": ["9RK9UUgKIQE", "PureGym"], "sideplank": ["Oe9Tp9SvTCE", "PureGym"], "plank": ["q4rDeHYMcIg", "PureGym"], "pushup": ["Env8gAr_QnE", "PureGym"], "farmer": ["8OtwXwrJizk", "PureGym"], "bridge": ["tqp5XQPpTxY", "PureGym"], "lunge": ["mAgbXQdd4LM", "PureGym"], "bwsquat": ["l83R5PblSMA", "PureGym"], "catcow": ["CE_5RWjFA3Q", "PureGym"], "rope": ["yXIy2ueZtmY", "PureGym"], "jacks": ["ttVmvj88Zwc", "PureGym"], "hipflexor": ["iZ1eZBY4fwM", "PureGym"], "pigeon": ["wePPX_zzYKY", "PureGym"], "superman": ["kTMBsUwEGPM", "PureGym"], "pike": ["9NLyrC2joJs", "PureGym"], "legswing": ["difYoBtZi2s", "PureGym"], "ninety": ["f_7qIPxw6nE", "PureGym"], "yt": ["gDHQX1iend4", "PureGym"]};
 for (const [k, [id, by]] of Object.entries(VIDEOS)) if (DEMOS[k]) Object.assign(DEMOS[k], { video: id, videoBy: by });
+
+// v2 routine additions (Dec 2026)
+Object.assign(DEMOS, {
+  dbbench: T("Flat DB bench press", ["chest"], [
+    "Sit on the end of the bench with the dumbbells on your thighs. Lie back and kick them up to your chest one at a time.",
+    "Press them up over your chest, palms facing your feet or slightly turned in. Feet flat, shoulder blades pinched back and down.",
+    "Lower slowly (about 2–3 s) until the dumbbells are beside your chest and you feel a stretch across the pecs.",
+    "Press back up until the arms are straight. Don't clank the dumbbells together.",
+    "To finish, bring them to your chest and sit up with your knees, not your shoulders.",
+  ], "Safe to go close to failure alone: you can drop the dumbbells to the side."),
+  csrow: T("Chest-supported DB row", ["upper back", "lats"], [
+    "Set the bench to about 30–45°. Lie face down with your chest on the pad, a dumbbell in each hand, arms hanging straight.",
+    "Let the shoulder blades spread forward at the bottom for a full stretch.",
+    "Row both elbows back toward your hips, squeezing the shoulder blades together. Keep your chest on the pad.",
+    "Lower slowly to a full stretch. No jerking with the legs.",
+  ], "The bench takes your lower back out of it, so all the effort goes into the back muscles."),
+  inccurl: T("Incline DB curl", ["biceps"], [
+    "Set the bench to about 45–60°. Sit back with a dumbbell in each hand, arms hanging straight down behind your torso.",
+    "Keep the upper arms still and curl the dumbbells up, turning the palms up.",
+    "Squeeze at the top, then lower slowly all the way until the arms are fully straight and the biceps are stretched.",
+    "Don't swing the shoulders forward to lift the weight.",
+  ], "Arms behind the body put the biceps in a long, stretched position, which research links to more growth."),
+  fourbyfour: T("Norwegian 4×4 intervals", ["heart", "lungs"], [
+    "Warm up 10 minutes easy.",
+    "Go hard for 4 minutes: about 85–95% of max heart rate, breathing heavily, you can only say a few words.",
+    "Recover for 3 minutes at an easy pace (keep moving).",
+    "Repeat for 4 hard rounds in total, then cool down 5 minutes.",
+    "Any mode works: running, hill or stair walking, cycling, skipping.",
+  ], "Once a week. The hard bouts should feel tough but even across all four rounds.", "Helgerud et al. 2007 (Med Sci Sports Exerc)"),
+});
+TEXT_DEMOS.push([/4×4|4x4/i, "fourbyfour"]);
+Object.assign(VIDEOS, { dbbench: ["AduT4Eq-iP0", "PureGym"], csrow: ["Nx0TzjgsI-0", "PureGym"], inccurl: ["XVQBeug_9LU", "PureGym"], calf: ["IphGZ8OlfYg", "PureGym"] });
+for (const k of ["dbbench", "csrow", "inccurl", "calf"]) Object.assign(DEMOS[k], { video: VIDEOS[k][0], videoBy: VIDEOS[k][1] });

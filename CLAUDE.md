@@ -48,7 +48,7 @@ Shambhavi Mahamudra was removed from the routine at Yash's request; don't add it
 
 Settings page was removed (Yash's request). Art = public-domain prints from The Met Open Access (CC0) in `art/warriors/`, listed in `js/gallery.js` (Warriors gallery). Quotes in `js/gallery.js` are public-domain writers/philosophers. Yash asked for copied movie/TV quotes and internet character art; declined because the repo and site are public (copyright). On 2026-12-12 Yash said he bought three images (Dexter still, Sukuna art, Geralt art) and asked to publish them: they are in `art/own/` + `OWN` in `js/gallery.js`; Dexter is the hero. Extra images can also be added on-device via "+ Your art" on the hero panel or the gallery's add tile (IndexedDB, `js/posters.js`); the first one he adds is the hero image.
 
-How-to demos: `js/demos.js` + `art/demo/` (two-frame loops + steps from free-exercise-db, public domain). `DEMOS` keyed by routine exercise id; `TEXT_DEMOS` regexes match warm-up/finisher/mobility text. When adding a new exercise to the routine, add its demo too (check the photos match the movement).
+How-to demos: `js/demos.js` (steps from free-exercise-db, public domain, plus looping videos, see below). `DEMOS` keyed by routine exercise id; `TEXT_DEMOS` regexes match warm-up/finisher/mobility text. When adding a new exercise to the routine, add its demo too (check the photos match the movement).
 
 iPhone + iPad first: touch targets ≥ 44px, inputs ≥ 16px font, safe-area insets. Bump `VERSION` in `sw.js` when shell files change.
 
@@ -59,3 +59,9 @@ Yash weighs in daily on a Dr Trust smart scale (baseline 2026-12-13). Body page 
 Ideal targets ("perfection point", Yash 2026-12-13): `ideal`, `idealNote` and `ranges.good` on metric definitions drive the Ideal section, chart ideal line + healthy band. Height ≈1.80 m (from BMI), male, born mid-2001. Annual lab checkup: `data/labs/index.json` + `data/labs/<date>.json` (Yash chose to publish openly), page `#/checkup`. No dentist reminders.
 
 Demo videos (2026-12-13, Yash chose "real coach video, looping" over drawn animation): `VIDEOS` at the end of `js/demos.js` maps demo keys to YouTube ids (PureGym 10–25 s how-to clips; pull-over from ScottHermanFitness), shown as looping youtube-nocookie embeds with sound (Yash asked not to mute; iPhone needs a tap to start sound) in the demo sheet. Photo frames are no longer shown. Moves without a video get written steps (`text: true` entries, e.g. kegels from NHS/Mayo guidance). Check a new video with YouTube oEmbed (embeddable) and its thumbnail before adding.
+
+Routine v2 (from 2026-12-17, Yash: "4 days a week, alternate days, home equipment only, research-backed"): Upper A Mon / Lower A Wed / Upper B Fri / Lower B Sun; Tue+Thu zone 2 cardio + mobility, Sat Norwegian 4×4. Equipment: dumbbells, barbell, bench, mat (no rack, no pull-up bar). Citations live in `research` in `data/routines/v2.json` (shown under "Why this plan" on the Routine page). Weekly lift goal = 4 (`data/config.json`).
+
+No audio in the app: any Web Audio on iPhone pauses Yash's YouTube Music, so the rest timer is visual (+ vibrate where supported). Don't add sounds back.
+
+Growth forecast (`js/forecast.js`, Progress page + first-time targets in the logger): e1RM rises toward a bodyweight-scaled ceiling with diminishing returns; weekly rate starts at a beginner prior (2% compounds, 1.5% isolation) and blends in Yash's own logged rate after 3 sessions over 2+ weeks. Working weight = e1RM at mid-range reps + 2 RIR, rounded to 1 kg (DB) / 2.5 kg (barbell).

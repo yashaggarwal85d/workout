@@ -1,6 +1,19 @@
 {
-  "current": "v1",
+  "current": "v2",
   "versions": [
-    { "id": "v1", "name": "5-day home gym split", "from": "2026-12-11", "to": null, "summary": "First routine: Chest / Back / Legs / Shoulders / Glutes + Hams, 2 cardio + mobility days." }
+    {
+      "id": "v1",
+      "name": "5-day home gym split",
+      "from": "2026-12-11",
+      "to": "2026-12-16",
+      "summary": "First routine: Chest / Back / Legs / Shoulders / Glutes + Hams, 2 cardio + mobility days."
+    },
+    {
+      "id": "v2",
+      "name": "4-day upper / lower (home)",
+      "from": "2026-12-17",
+      "to": null,
+      "summary": "4 alternate days (Upper A Mon, Lower A Wed, Upper B Fri, Lower B Sun), home equipment only, evidence-based; zone 2 + 4×4 cardio on off days."
+    }
   ]
 }

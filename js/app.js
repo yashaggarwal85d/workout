@@ -6,6 +6,7 @@ import { initFx, setMode, burst, frontFx, reveal, shake, countUp } from "./fx.js
 import { RACK, GEAR, ORBIT, barcode, wave } from "./art.js";
 import { DEMOS, demosForText } from "./demos.js";
 import * as BS from "./bodystats.js";
+import { forecast, step } from "./forecast.js";
 const howT = (t) => (demosForText(t).length ? `<button class="howbtn mini" data-act="how" data-fin="${esc(t)}" aria-label="How to do it">▶</button>` : "");
 import { WARRIORS, QUOTES, REST_QUOTES, OWN } from "./gallery.js";
 import { listPosters, addPosters, removePoster, getLines, setLines, DEFAULT_LINES, REST_LINES } from "./posters.js";
@@ -218,7 +219,11 @@ const SMALL_INC = /\bDB\b|dumbbell|hammer|lateral|rear delt|fly|pullover|step-up
 function target(ex, date) {
   const last = lastSetsFor(ex.id, date);
   const hi = ex.reps[1];
-  if (!last) return { kg: "", text: "First time: find a weight you can do for " + (ex.reps[0] === hi ? hi : ex.reps.join("–")) + " clean reps", up: false, last: null };
+  if (!last) {
+    const F = !ex.bodyweight && forecast(store.sessions, ex, bodyW(), date);
+    if (F) return { kg: F.curve[0].kg, text: `First time: start around ${fmt(F.curve[0].kg)} kg (${F.source === "related" ? "from a related lift" : "estimate"}) and adjust so ${ex.reps.join("–")} reps leave 1–2 in the tank`, up: false, last: null, est: true };
+    return { kg: "", text: "First time: find a weight you can do for " + (ex.reps[0] === hi ? hi : ex.reps.join("–")) + " clean reps", up: false, last: null };
+  }
   const top = Math.max(0, ...last.map((x) => num(x.kg)));
   const hit = last.length >= ex.sets && last.every((x) => num(x.reps) >= hi);
   if (!top) return { kg: "", text: hit ? "Hit every set last time: add a rep or slow the tempo" : `Chase ${hi} reps on every set`, up: hit, last };
@@ -480,15 +485,11 @@ function releaseWake() { try { wake && wake.release(); } catch {} wake = null; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && route.name === "log") requestWake(); });
 
 // rest timer
-let tEnd = 0, tInt = null, actx = null;
-function beep() {
-  try {
-    actx ||= new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.25, 0.5].forEach((t) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(0.25, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + t + 0.2); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.2); });
-  } catch {}
-  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
-}
-function unlockAudio() { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }
+let tEnd = 0, tInt = null;
+// No sound on purpose: any Web Audio on iPhone takes over the audio session and pauses
+// YouTube Music / Spotify. The timer finishing is shown on screen (and vibrates where supported).
+function beep() { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {} }
+function unlockAudio() {}
 function tickTimer() {
   const el = $("#timer"); const left = Math.max(0, Math.ceil((tEnd - Date.now()) / 1000));
   $("#tleft").textContent = `${Math.floor(left / 60)}:${PAD(left % 60)}`;
@@ -648,10 +649,52 @@ VIEWS.session = (id) => {
 
 // ---------- PROGRESS ----------
 let exSel = null;
+// ---------- GROWTH FORECAST ----------
+const bodyW = () => { const s = BS.stats(store.metrics.entries, "weight", num); return s ? s.trend : 78; };
+let fcSel = null;
+function fcChart(F, unit = "kg") {
+  const W = 640, H = 320, Pd = { l: 64, r: 18, t: 30, b: 40 };
+  const pts = F.hist.map((p) => ({ t: p.t, v: p.v })), cv = F.curve;
+  const xs = pts.map((p) => p.t).concat(cv.map((c) => c.t)), ys = pts.map((p) => p.v).concat(cv.map((c) => c.e));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs); let y0 = Math.min(...ys), y1 = Math.max(...ys); const pd = Math.max((y1 - y0) * 0.15, 1); y0 = Math.max(0, y0 - pd); y1 += pd;
+  const X = (t) => Pd.l + ((t - x0) / (x1 - x0 || 1)) * (W - Pd.l - Pd.r), Y = (v) => H - Pd.b - ((v - y0) / (y1 - y0)) * (H - Pd.t - Pd.b);
+  let g = "";
+  for (let i = 0; i <= 3; i++) { const v = y0 + ((y1 - y0) * i) / 3; g += `<line x1="${Pd.l}" x2="${W - Pd.r}" y1="${Y(v)}" y2="${Y(v)}" class="g"/><text x="${Pd.l - 8}" y="${Y(v) + 5}" text-anchor="end" class="ax">${fmt(v, 0)}</text>`; }
+  const f = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+  g += `<text x="${Pd.l}" y="${H - 10}" class="ax">${f(x0)}</text><text x="${W - Pd.r}" y="${H - 10}" text-anchor="end" class="ax">${f(x1)}</text>`;
+  g += `<line class="bl" x1="${X(cv[0].t)}" x2="${X(cv[0].t)}" y1="${Pd.t}" y2="${H - Pd.b}"/><text class="ax blt" x="${X(cv[0].t) + 6}" y="${Pd.t + 14}">TODAY</text>`;
+  g += `<path class="fcl" d="${cv.map((c, i) => `${i ? "L" : "M"}${X(c.t).toFixed(1)},${Y(c.e).toFixed(1)}`).join("")}"/>`;
+  g += pts.map((p) => `<circle class="pt pr" r="6" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}"/>`).join("");
+  const L = cv[cv.length - 1];
+  g += `<text class="lv" text-anchor="end" x="${W - Pd.r}" y="${Math.max(24, Y(L.e) - 14)}">${fmt(L.e, 0)} ${unit}</text>`;
+  return `<svg class="chart big" viewBox="0 0 ${W} ${H}" role="img" aria-label="Strength forecast">${g}</svg>
+    <div class="legend"><span><i class="lg-raw" style="background:var(--acc);opacity:1"></i>Your sessions</span><span><i class="lg-fc"></i>Forecast</span></div>`;
+}
+function forecastSection() {
+  const r = currentRoutine(), bw = bodyW(), t = today();
+  const lifts = []; const seen = new Set();
+  for (const d of Object.values(r.days)) for (const e of d.exercises || []) if (!seen.has(e.id)) { seen.add(e.id); const F = forecast(store.sessions, e, bw, t); if (F) lifts.push({ e, F }); }
+  if (!lifts.length) return "";
+  const sel = lifts.find((x) => x.e.id === fcSel) || lifts.find((x) => x.F.source === "logged") || lifts[0];
+  fcSel = sel.e.id;
+  const F = sel.F, at = (w) => F.curve[Math.min(w, F.curve.length - 1)];
+  const unitNote = /\bDB\b|dumbbell|fly/i.test(sel.e.name) || /fly|raise|curl|pullover|carry|step|split|calf/i.test(sel.e.name) ? " per dumbbell" : "";
+  let h = `<section class="sec" data-r>${secH(1, "Growth forecast", "predicted working weights")}<div class="card">`;
+  h += `<label class="lbl">Lift<select class="field" data-act="fcsel">${lifts.map((x) => `<option value="${x.e.id}"${x === sel ? " selected" : ""}>${esc(x.e.name)}</option>`).join("")}</select></label>`;
+  h += `<div class="tiles" style="margin-top:14px"><div class="tile"><b>${fmt(at(0).kg, 1)}</b><span>now · ${F.reps} reps${unitNote}</span></div><div class="tile"><b>${fmt(at(4).kg, 1)}</b><span>in 4 weeks</span></div><div class="tile"><b>${fmt(at(8).kg, 1)}</b><span>in 8 weeks</span></div><div class="tile fire"><b>${fmt(at(16).kg, 1)}</b><span>in 16 weeks</span></div></div>`;
+  h += fcChart(F);
+  h += `<table class="t" style="margin-top:12px"><thead><tr><th>Week of</th><th class="n">Working weight</th><th class="n">e1RM</th></tr></thead><tbody>${[0, 1, 2, 3, 4, 6, 8, 12, 16].map((w) => `<tr><td>${new Date(at(w).t).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })}${w ? ` <span class="tiny mute">+${w} wk</span>` : ` <span class="tiny mute">now</span>`}</td><td class="n"><b>${fmt(at(w).kg, 1)} kg</b> × ${F.reps}</td><td class="n mute">${fmt(at(w).e, 0)}</td></tr>`).join("")}</tbody></table>`;
+  const why = F.source === "logged" ? (F.observed != null ? `Based on your ${F.hist.length} sessions: you're gaining about ${fmt(F.observed * 100, 1)}% a week on this lift, blended with a beginner rate of ${fmt(F.prior * 100, 1)}%.` : `Starts from your last session (${fmt(F.E0, 0)} kg e1RM) at a beginner rate of ${fmt(F.prior * 100, 1)}% a week. After 3 sessions over 2+ weeks it switches to your own rate.`) : F.source === "related" ? "No sessions yet: estimated from a related lift you've logged. One session recalibrates it." : "No sessions yet: estimated from your bodyweight. Log it once and it recalibrates.";
+  h += `<p class="small mute" style="margin:10px 0 0">${why} Gains slow as you approach about ${fmt(F.C, 0)} kg e1RM, a well-trained level for your ${fmt(bw, 0)} kg bodyweight. Weights assume ${F.reps} reps with 2 left in the tank, rounded to ${step(F.id)} kg steps.</p></div>`;
+  // all lifts
+  h += `<div class="card"><h3>Every lift, forecast</h3><table class="t"><thead><tr><th>Lift</th><th class="n">Now</th><th class="n">+4 wk</th><th class="n">+12 wk</th></tr></thead><tbody>${lifts.map((x) => `<tr><td><a href="#/progress" data-act="fcpick" data-id="${x.e.id}">${esc(x.e.name)}</a>${x.F.source !== "logged" ? ` <span class="tiny mute">est.</span>` : ""}</td><td class="n">${fmt(x.F.curve[0].kg, 1)}</td><td class="n">${fmt(x.F.curve[4].kg, 1)}</td><td class="n"><b>${fmt(x.F.curve[12].kg, 1)}</b></td></tr>`).join("")}</tbody></table><p class="tiny mute" style="margin:8px 0 0">kg for ${"the middle of each lift's rep range"}; dumbbell moves are per dumbbell. It updates every time you log.</p></div></section>`;
+  return h;
+}
+
 VIEWS.progress = (ex) => {
   const pr = prData();
   const ids = Object.keys(pr.timeline);
-  let h = topbar() + `<section class="sec"><h2>Progress</h2>`;
+  let h = topbar() + `<section class="sec"><h2>Progress</h2>` + forecastSection();
   // weekly volume
   const t = today(), weeks = 12, mon0 = addDays(monday(t), -7 * (weeks - 1));
   const vols = Array.from({ length: weeks }, (_, i) => { const m = addDays(mon0, 7 * i); return { label: nice(m), v: store.sessions.filter((s) => s.date >= m && s.date <= addDays(m, 6)).reduce((a, s) => a + volume(s), 0) / 1000 }; });
@@ -1041,6 +1084,7 @@ VIEWS.routine = (vid) => {
   });
   h += `</div>`;
   h += `<section class="card"><h2>Rules</h2><ul class="prlist">${r.rules.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul></section>`;
+  if (r.research && r.research.length) h += `<details class="card fold"><summary><h2>Why this plan <small>the research</small></h2></summary><ul class="prlist">${r.research.map((x) => `<li><span><b>${esc(x.claim)}</b><br><span class="tiny mute">${esc(x.source)}</span></span></li>`).join("")}</ul></details>`;
   if (r.habits && r.habits.length) h += `<section class="card sh-l"><h2>Daily habits</h2><table class="t"><tbody>${r.habits.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td class="n mute">${esc(x.target)}</td></tr>`).join("")}</tbody></table></section>`;
   if (r.equipment) h += `<section class="card"><h2>Home gym kit</h2><div class="row" style="margin-top:10px">${r.equipment.map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div></section>`;
   if (r.notes) h += r.notes.map((n) => `<section class="card sh-p"><p style="margin:0">${esc(n)}</p></section>`).join("");
@@ -1176,6 +1220,7 @@ document.addEventListener("click", async (e) => {
   else if (a === "rmposter") { POSTERS = await removePoster(b.dataset.id); render(); }
   else if (a === "addline") { const v = $("#newline").value.trim(); if (!v) return; setLines(getLines().concat(v)); render(); }
   else if (a === "rmline") { const l = getLines(); l.splice(+b.dataset.i, 1); setLines(l); render(); }
+  else if (a === "fcpick") { e.preventDefault(); fcSel = b.dataset.id; const y = scrollY; render(); scrollTo(0, y); }
   else if (a === "brange") { localStorage.setItem("gt.bodyRange", b.dataset.v); const y = scrollY; render(); scrollTo(0, y); }
   else if (a === "weigh") {
     const vals = {};
@@ -1218,6 +1263,7 @@ document.addEventListener("change", async (e) => {
     if (!el.value) return;
     D.date = el.value; D.id = el.value; D.routine = routineFor(el.value).id; persist(); invalidate(); refreshLog();
   } else if (a === "exsel") { exSel = el.value; render(); }
+  else if (a === "fcsel") { fcSel = el.value; const y = scrollY; render(); scrollTo(0, y); }
   else if (a === "addposter" && el.files.length) { toast("Adding…"); POSTERS = await addPosters([...el.files]); toast(`${el.files.length} image${el.files.length > 1 ? "s" : ""} added`); render(); }
 });
 // Enter on the kg box jumps to reps; on reps, blur (keyboard down)
