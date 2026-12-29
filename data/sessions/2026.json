@@ -317,6 +317,233 @@
       "notes": "",
       "finishedAt": "2026-12-16T09:18:12.375Z",
       "durationMin": 81
+    },
+    {
+      "id": "2026-12-29",
+      "date": "2026-12-29",
+      "routine": "v2",
+      "day": "upA",
+      "title": "Upper A chest + back focus",
+      "rest": false,
+      "startedAt": "2026-12-29T06:24:40.207Z",
+      "warmup": {
+        "s0": true
+      },
+      "cooldown": {},
+      "restItems": {},
+      "exercises": [
+        {
+          "id": "incdb",
+          "name": "Incline DB press",
+          "target": {
+            "sets": 4,
+            "reps": [
+              6,
+              10
+            ]
+          },
+          "sets": [
+            {
+              "kg": 13,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 15,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 15,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 15,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "row",
+          "name": "Barbell row",
+          "target": {
+            "sets": 4,
+            "reps": [
+              6,
+              10
+            ]
+          },
+          "sets": [
+            {
+              "kg": 35,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 35,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 40,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "fly",
+          "name": "Flat DB fly",
+          "target": {
+            "sets": 3,
+            "reps": [
+              10,
+              15
+            ]
+          },
+          "sets": [
+            {
+              "kg": 7,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 7,
+              "reps": 15,
+              "done": true
+            },
+            {
+              "kg": 9,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "dbrow",
+          "name": "One-arm DB row",
+          "target": {
+            "sets": 3,
+            "reps": [
+              8,
+              12
+            ]
+          },
+          "sets": [
+            {
+              "kg": 16,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 16,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 16,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "lat",
+          "name": "Lateral raise",
+          "target": {
+            "sets": 3,
+            "reps": [
+              12,
+              20
+            ]
+          },
+          "sets": [
+            {
+              "kg": 8,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 8,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "ohext",
+          "name": "Overhead DB triceps extension",
+          "target": {
+            "sets": 3,
+            "reps": [
+              10,
+              15
+            ]
+          },
+          "sets": [
+            {
+              "kg": 12,
+              "reps": 12,
+              "done": true
+            },
+            {
+              "kg": 12,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 12,
+              "reps": 12,
+              "done": true
+            }
+          ]
+        },
+        {
+          "id": "preacher",
+          "name": "Bench preacher curl",
+          "target": {
+            "sets": 3,
+            "reps": [
+              10,
+              15
+            ]
+          },
+          "sets": [
+            {
+              "kg": 8,
+              "reps": 10,
+              "done": true
+            },
+            {
+              "kg": 9,
+              "reps": 8,
+              "done": true
+            },
+            {
+              "kg": 9,
+              "reps": 10,
+              "done": true
+            }
+          ]
+        }
+      ],
+      "finisher": false,
+      "energy": 4,
+      "notes": "",
+      "finishedAt": "2026-12-29T07:52:56.123Z",
+      "durationMin": 88
     }
   ]
 }
