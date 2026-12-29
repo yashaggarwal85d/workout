@@ -421,6 +421,31 @@
         "bodyScore": 82
       },
       "notes": "Morning after first workout day. Body fat read 16.52% vs 22.4% the day before: a ~6-point overnight swing is scale (bioimpedance/hydration) noise, not real fat loss. Scale verdicts: weight OWT, body fat optimal, subcutaneous fat HIGH, bone average."
+    },
+    {
+      "date": "2026-12-29",
+      "source": "Smart scale (Dr Trust)",
+      "values": {
+        "weight": 78.0,
+        "bmi": 24.1,
+        "bodyFat": 16.37,
+        "muscleRate": 79.45,
+        "bodyWater": 60.38,
+        "boneMass": 3.26,
+        "bmr": 1779,
+        "metabolicAge": 22,
+        "visceralFat": 7.08,
+        "subcutFat": 14.24,
+        "proteinMass": 19.07,
+        "muscleMass": 61.97,
+        "leanMass": 65.23,
+        "skeletalMuscle": 54.03,
+        "idealWeight": 71.3,
+        "waterWeight": 47.1,
+        "fatMass": 12.77,
+        "bodyScore": 82
+      },
+      "notes": "After Upper A workout. Scale also showed skeletal muscle mass 42.14 kg and protein mass 14.87 kg (protein % stored as before)."
     }
   ]
 }
